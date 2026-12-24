@@ -1,0 +1,142 @@
+package pt.rmartins.battleships.server
+
+import pt.rmartins.battleships.protocol.*
+import pt.rmartins.battleships.shared.model.game.*
+import pt.rmartins.battleships.shared.model.utils.BoardUtils
+
+case class Timer(total: Long, allowance: Long):
+  def tick(nanos: Long): Timer =
+    val elapsed = nanos.max(0L)
+    Timer((total - (elapsed - allowance).max(0L)).max(0L), (allowance - elapsed).max(0L))
+
+case class Side(
+    name: String,
+    ships: List[Placement] = Nil,
+    turn: Turn = Turn(1, None),
+    plays: List[TurnPlay] = Nil,
+    marks: Map[Coordinate, BoardMark] = Map.empty,
+    extras: List[List[AttackType]] = Nil,
+    timer: Option[Timer] = None
+):
+  lazy val hits = plays.flatMap(_.turnAttacks.collect {
+    case Attack(AttackType.Simple, Some(c)) => c
+  }).toSet
+  lazy val fleet = ships.map(p => ShipInBoard(Ship.getShip(p.id, p.rotation), p.at))
+  def ready = ships.nonEmpty
+  def free(c: Coordinate) = !hits(c) && !marks.get(c).contains(BoardMark.Water)
+
+case class Match(rules: Rules, sides: Vector[Side], active: Int = 0,
+                 winner: Option[Int] = None, revision: Long = 0):
+  def playing = sides.forall(_.ready) && winner.isEmpty
+  def current = sides(active)
+  def enemy = sides(1-active)
+  def attacks = current.extras.headOption.getOrElse(rules.defaultTurnAttacks)
+  def targets = Coordinate.fill(rules.boardSize).filter(current.free)
+  def view(i: Int): View =
+    val p = sides(i)
+    val other = sides(1-i)
+    val myTurn = playing && active == i
+    View(p.ships, other.name, p.ready, other.ready, p.plays, other.plays, p.marks.toList,
+      Option.when(myTurn)(p.turn), if myTurn then attacks else Nil, winner.map(sides(_).name))
+
+  private def put(i: Int, side: Side) = copy(sides = sides.updated(i, side))
+  def tick(elapsed: Long): Match =
+    if !playing then this
+    else current.timer.fold(this) { clock =>
+      val left = clock.tick(elapsed)
+      put(active, current.copy(timer = Some(left))).copy(
+        winner = Option.when(left.total == 0)(1-active))
+    }
+
+  def act(i: Int, action: Action): Either[Failure, Match] =
+    val p = sides(i)
+    val next = action match
+      case Action.Place(ps) if !p.ready && Match.validPlacement(rules, ps) =>
+        Some(put(i, p.copy(ships = ps)))
+      case Action.CancelPlacement if p.ready && !playing && winner.isEmpty =>
+        Some(put(i, p.copy(ships = Nil)))
+      case Action.Mark(changes) if playing && changes.forall { (c, mark) =>
+        c.isInsideBoard(rules.boardSize) && !mark.isPermanent && !p.marks.get(c).exists(_.isPermanent)
+      } => Some(put(i, p.copy(marks = p.marks ++ changes)))
+      case Action.Fire(turn, shots) if playing && i == active && turn == p.turn =>
+        val coords = shots.flatMap(_.coordinateOpt)
+        Option.when(shots.nonEmpty && shots.map(_.attackType) == attacks.take(targets.size) &&
+          coords.distinct.size == shots.size && coords.forall(targets))(fire(shots))
+      case Action.Quit if winner.isEmpty => Some(copy(winner = Some(1-i)))
+      case _ => None
+    next.map(_.copy(revision = revision + 1)).toRight(Failure.InvalidAction)
+
+  private def fire(shots: List[Attack]): Match =
+    val simple = shots.collect { case Attack(AttackType.Simple, Some(c)) => c }
+    def at(c: Coordinate) = enemy.fleet.find(_.contains(c))
+    val all = current.hits ++ simple
+    val hints = simple.groupBy(at).toList.flatMap {
+      case (None, water) => water.map(_ => HitHint.Water)
+      case (Some(ship), hits) =>
+        val destroyed = ship.shipActualPieces.forall(all)
+        hits.indices.map(i => HitHint.ShipHit(ship.ship.shipId, i == 0 && destroyed))
+    }.sortBy(h => (h.isDestroyed || h.isWater, h.shipIdOpt.fold(Int.MaxValue)(_.id)))
+    val radar = shots.collect { case Attack(AttackType.Radar, Some(c)) =>
+      c -> (if at(c).isDefined then BoardMark.ShipHit else BoardMark.Water)
+    }
+    val marks = current.marks ++ radar
+    val inferred =
+      if hints.forall(_.isWater) then marks ++ simple.map(_ -> BoardMark.Water)
+      else if hints.forall(_.isShip) then
+        val hits = marks ++ simple.map(_ -> BoardMark.ShipHit)
+        if hints.forall(_.shipIdOpt.contains(Ship.Submarine.shipId)) then
+          hits ++ simple.flatMap(_.get8CoorAround).filter(_.isInsideBoard(rules.boardSize)).map(_ -> BoardMark.Water)
+        else hits
+      else marks
+    val played = current.copy(plays = TurnPlay(current.turn, shots, hints) :: current.plays, marks = inferred)
+    if enemy.fleet.forall(_.shipActualPieces.forall(all)) then
+      put(active, played).copy(winner = Some(active))
+    else advance(played, hints.count(_.isDestroyed))
+
+  private def advance(p: Side, kills: Int): Match =
+    val earned = rules.gameBonuses.filter { b =>
+      b.bonusType match
+        case BonusType.FirstBlood => kills > 0 && !sides.exists(_.plays.exists(_.hitHints.exists(_.isDestroyed)))
+        case BonusType.DoubleKill => kills == 2
+        case BonusType.TripleKill => kills == 3
+        case BonusType.UltraKill => kills == 4
+    }.flatMap(_.bonusRewardList.collect { case BonusReward.ExtraTurn(types) => types })
+    val queue = p.extras.drop(1) ++ earned
+    val nextTurn = if queue.isEmpty then Turn(p.turn.currentTurn + 1, None)
+      else Turn(p.turn.currentTurn, Some(p.turn.extraTurn.getOrElse(0) + 1))
+    val next = put(active, p.copy(turn = nextTurn, extras = queue))
+      .copy(active = if queue.isEmpty then 1-active else active)
+    next.put(next.active, next.current.copy(timer = next.current.timer.map { clock =>
+      clock.copy(allowance = Match.timer(rules).fold(0L)(_.allowance))
+    }))
+
+object Match:
+  def timer(r: Rules) = r.timeLimit.toOption.map { limit =>
+    Timer(limit.initialTotalTimeSeconds * 1000000000L,
+      limit.additionalTurnTimeSeconds.fold(0L)(_._1 * 1000000000L))
+  }
+
+  def validRules(r: Rules): Boolean =
+    def validAttacks(xs: List[AttackType]) =
+      xs.nonEmpty && xs.size <= 10
+    r.boardSize.min > 0 && r.boardSize.max <= 50 &&
+      r.gameFleet.shipCounterList.forall { case (id, (n, _)) =>
+        Ship.allShipIdsSet(id) && n >= 0 && n <= 100
+      } && r.gameFleet.shipCounterMap.size == r.gameFleet.shipCounterList.size &&
+      r.gameFleet.shipAmount > 0 && r.gameFleet.shipAmount <= 100 &&
+      r.defaultTurnAttacks.headOption.contains(AttackType.Simple) && validAttacks(r.defaultTurnAttacks) && r.gameBonuses.size <= 4 &&
+      r.gameBonuses.forall(b => b.bonusRewardList.size <= 10 && b.bonusRewardList.forall {
+        case BonusReward.ExtraTurn(xs) => validAttacks(xs)
+      }) && r.timeLimit.toOption.forall(t => t.initialTotalTimeSeconds > 0 &&
+        t.initialTotalTimeSeconds <= 86400 && t.additionalTurnTimeSeconds.forall((s,_) => s >= 0 && s <= 86400))
+
+  def validPlacement(r: Rules, ps: List[Placement]): Boolean =
+    val counts = ps.groupMapReduce(_.id)(_ => 1)(_ + _)
+    counts == r.gameFleet.shipCounterMap.collect { case (id,(n,_)) if n > 0 => id -> n } &&
+      ps.foldLeft(Option(Board(r.boardSize, Nil))) { (acc, p) =>
+        val ship = Ship.getShip(p.id, p.rotation)
+        acc.filter(BoardUtils.canPlaceInBoard(_,ship,p.at)).map(_.addShip(ShipInBoard(ship,p.at)))
+      }.isDefined
+
+  def start(r: Rules, a: String, b: String) =
+    Match(r, Vector(a,b).map(n => Side(n, timer = timer(r))))
