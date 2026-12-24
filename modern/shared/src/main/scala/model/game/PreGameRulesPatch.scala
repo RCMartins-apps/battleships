@@ -6,7 +6,8 @@ case class PreGameRulesPatch(
     gameFleetPatch: Option[(ShipId, Int)] = None,
     defaultTurnAttacksPatch: Option[List[AttackType]] = None,
     gameBonusesPatch: Option[List[GameBonus]] = None,
-    timeLimitPatch: Option[RuleTimeLimit] = None
+    timeLimitPatch: Option[RuleTimeLimit] = None,
+    fleetReplacement: Option[Fleet] = None
 ) {
   def containsPatch: Boolean =
     List(
@@ -14,7 +15,8 @@ case class PreGameRulesPatch(
       gameFleetPatch,
       defaultTurnAttacksPatch,
       gameBonusesPatch,
-      timeLimitPatch
+      timeLimitPatch,
+      fleetReplacement
     ).exists(_.nonEmpty)
 
 }

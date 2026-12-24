@@ -27,7 +27,9 @@ case class Side(
   def free(c: Coordinate) = !hits(c) && !marks.get(c).contains(BoardMark.Water)
 
 case class Match(rules: Rules, sides: Vector[Side], active: Int = 0,
-                 winner: Option[Int] = None, revision: Long = 0):
+                 winner: Option[Int] = None, revision: Long = 0,
+                 confirmations: Option[Set[Int]] = None, request: Option[Int] = None,
+                 round: Int = 0, starter: Int = 0):
   def playing = sides.forall(_.ready) && winner.isEmpty
   def current = sides(active)
   def enemy = sides(1-active)
@@ -39,7 +41,28 @@ case class Match(rules: Rules, sides: Vector[Side], active: Int = 0,
     val myTurn = playing && active == i
     View(p.ships, other.name, p.ready, other.ready, p.plays, other.plays, p.marks.toList,
       Option.when(myTurn)(p.turn), if myTurn then attacks else Nil, winner.map(sides(_).name),
-      p.timer.map(_.view), other.timer.map(_.view))
+      p.timer.map(_.view), other.timer.map(_.view),request.map(sides(_).name),round)
+
+  def event(i: Int): Event = confirmations match
+    case Some(confirmed) => Event.Lobby(sides(1-i).name,rules,confirmed(i),confirmed(1-i))
+    case None => Event.Snapshot(rules,view(i))
+
+  private def propose(patch: PreGameRulesPatch): Option[Match] =
+    val fleet = patch.gameFleetPatch match
+      case None => patch.fleetReplacement.getOrElse(rules.gameFleet)
+      case Some((id,count)) =>
+        val rotation = rules.gameFleet.shipCounterMap.get(id).fold(Rotation.Rotation0)(_._2)
+        Fleet(rules.gameFleet.updateCounter(id,count,rotation))
+    val updated = Rules(patch.boardSizePatch.getOrElse(rules.boardSize),fleet,
+      patch.defaultTurnAttacksPatch.getOrElse(rules.defaultTurnAttacks),
+      patch.gameBonusesPatch.getOrElse(rules.gameBonuses),patch.timeLimitPatch.getOrElse(rules.timeLimit))
+    Option.when(patch.containsPatch && Match.validRules(updated))(
+      copy(rules = updated,confirmations = Some(Set.empty)))
+
+  private def fresh =
+    val first = if winner.isDefined then 1 - starter else starter
+    Match.start(rules,sides(0).name,sides(1).name)
+      .copy(round = round + 1, active = first, starter = first)
 
   private def put(i: Int, side: Side) = copy(sides = sides.updated(i, side))
   def tick(elapsed: Long): Match =
@@ -53,6 +76,24 @@ case class Match(rules: Rules, sides: Vector[Side], active: Int = 0,
   def act(i: Int, action: Action): Either[Failure, Match] =
     val p = sides(i)
     val next = action match
+      case Action.RulesChange(patch) if confirmations.isDefined => propose(patch)
+      case Action.ConfirmRules(yes) if confirmations.isDefined =>
+        val confirmed = if yes then confirmations.get + i else confirmations.get - i
+        Some(if confirmed.size == 2 then fresh else copy(confirmations = Some(confirmed)))
+      case _ if confirmations.isDefined => None
+      case Action.EditRequest if !playing && request.isEmpty && !sides.exists(_.name == "Bot") =>
+        Some(copy(request = Some(i)))
+      case Action.EditAnswer(yes) if request.contains(1-i) =>
+        if !yes then Some(copy(request = None))
+        else if winner.isDefined then Some(fresh)
+        else Some(copy(confirmations = Some(Set.empty),request = None))
+      case _ if request.isDefined => None
+      case Action.GiveTime(seconds) if playing && seconds > 0 && seconds <= 60 =>
+        val peer = sides(1-i)
+        peer.timer.map { clock =>
+          val increased = clock.copy(total = clock.total + seconds * 1000000000L)
+          put(1-i,peer.copy(timer = Some(increased)))
+        }
       case Action.Place(ps) if !p.ready && Match.validPlacement(rules, ps) =>
         Some(put(i, p.copy(ships = ps)))
       case Action.CancelPlacement if p.ready && !playing && winner.isEmpty =>

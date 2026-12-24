@@ -22,9 +22,11 @@ class GameScreen(conn: Connection):
       case None if !v.opponentReady => t("Waiting for opponent","À espera do adversário")
       case None => v.turn.fold(t("Opponent’s turn","Turno do adversário"))(turn =>
         t("Your turn","O teu turno") + " · " + turn.toTurnString)
+    val key = s"${r.id}-${v.round}"
+    val human = r.peer != "Bot"
     val content = if !v.ready then
-      val editor = deployment.filter(_._1 == r.id).fold(new Deployment(rules))(_._2)
-      deployment = Some(r.id -> editor)
+      val editor = deployment.filter(_._1 == key).fold(new Deployment(rules))(_._2)
+      deployment = Some(key -> editor)
       editor.panel(t,conn)
     else battle(t,r,v,rules)
     div(cls := "match",
@@ -32,11 +34,34 @@ class GameScreen(conn: Connection):
         div(h1(role := "status",titleText),
           p(s"${size.x} × ${size.y} · ${rules.gameFleet.shipAmount} $unitName")),
         div(cls := "row",
-          v.winner.fold(span(): HtmlElement)(_ =>
+          if human then multiplayer(t,v) else v.winner.fold(span(): HtmlElement)(_ =>
             button(cls := "primary",t("Rematch","Revanche"),disabled <-- conn.online.signal.map(!_),
               onClick --> (_ => conn.again(rules)))),
           button(t("Leave","Sair"),onClick --> (_ => leave())))),
-      content)
+      if v.requestedBy.isDefined && !v.ready then span() else content)
+
+  private def multiplayer(t: Texts,v: View): HtmlElement =
+    def command(label: String, action: Action) = button(label,
+      disabled <-- conn.online.signal.map(!_),onClick --> (_ => conn.send(action)))
+    v.requestedBy match
+      case Some(name) if conn.user.now().contains(name) =>
+        span(cls := "chip",t("Request sent","Pedido enviado"))
+      case Some(name) =>
+        div(cls := "row tools",role := "dialog",
+          strong(name + (if v.winner.isDefined then t(" wants a rematch"," quer uma revanche")
+            else t(" wants to change the rules"," quer alterar as regras"))),
+          command(t("Decline","Recusar"),Action.EditAnswer(false)),
+          command(t("Accept","Aceitar"),Action.EditAnswer(true)))
+      case None if v.winner.isDefined =>
+        command(t("Rematch","Revanche"),Action.EditRequest)
+      case None if !v.ready || !v.opponentReady =>
+        div(cls := "row tools",
+          command(t("Request rule change","Pedir alteração de regras"),Action.EditRequest),
+          if v.ready then command(t("Cancel placement","Cancelar posicionamento"),Action.CancelPlacement)
+          else span())
+      case None if v.opponentClock.isDefined =>
+        command(t("Give opponent 30s","Dar 30s ao adversário"),Action.GiveTime(30))
+      case _ => span()
 
   private def clock(c: Option[ClockView], running: Boolean, start: Double): HtmlElement =
     c match

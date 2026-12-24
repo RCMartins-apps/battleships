@@ -15,7 +15,8 @@ case class View(
   own: List[Placement], opponent: String, ready: Boolean, opponentReady: Boolean,
   mine: List[TurnPlay], incoming: List[TurnPlay], marks: List[(Coordinate, BoardMark)],
   turn: Option[Turn], attacks: List[AttackType], winner: Option[String],
-  clock: Option[ClockView] = None, opponentClock: Option[ClockView] = None
+  clock: Option[ClockView] = None, opponentClock: Option[ClockView] = None,
+  requestedBy: Option[String] = None, round: Int = 0
 ) derives JsonCodec
 
 @jsonDiscriminator("type")

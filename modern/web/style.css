@@ -119,3 +119,6 @@ summary{color:var(--sea);margin-top:18px}
 .report p{color:inherit}
 .logline{margin:8px 0;padding-top:8px;border-top:1px solid var(--border)}
 .logline p{margin:4px 0;color:#526b74}
+.chat{margin-top:22px}
+.chat .messages{height:170px}
+.matchhead .row{flex-wrap:wrap}

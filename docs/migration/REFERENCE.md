@@ -37,11 +37,11 @@ These are source method names, grouped by function. Record replacement test path
 | --- | --- | --- |
 | Service access | auth, secure, game, chat, translations | — |
 | Session | loginUsername, loginToken, logout (both auth and secure game paths) | HTTP cookie restoration replaces loginToken in [UI](../../modern/web/phase5.mjs) and [protocol tests](../../modern/web/sessions.mjs) |
-| Lobby | startGameWithBots, invitePlayer, sendPlayerInviteAnswer, sendInviteRequest, sendInviteResponse, startPreGameWithPlayer | Bot start and invitations verified, multiplayer start pending in [UI](../../modern/web/phase5.mjs) and [protocol tests](../../modern/web/sessions.mjs) |
-| Rules | confirmRules, cancelRules, sendRulesPatch, sendPreGameState, sendPreGameConfirmState, sendPreGameRulesPatch | — |
-| Gameplay | confirmShips, cancelShipsPlacement, sendTurnAttacks, sendBoardMarks, addToEnemyTimeSeconds | [Bot UI](../../modern/web/phase6.mjs) covers placement, shots and marks. Multiplayer cancellation and time gifts pending. |
-| Requests | sendPlayerRequest, sendPlayerRequestAnswer (both directions) | — |
-| Updates | gameStateUpdate, gameModeUpdate, newUserErrorMessage, quitCurrentGame, sendQuitGame | [Bot UI](../../modern/web/phase6.mjs) covers snapshots, results and quit. Multiplayer updates pending. |
+| Lobby | startGameWithBots, invitePlayer, sendPlayerInviteAnswer, sendInviteRequest, sendInviteResponse, startPreGameWithPlayer | [Invites](../../modern/web/phase5.mjs) and [two-player setup](../../modern/web/multiplayer.mjs) |
+| Rules | confirmRules, cancelRules, sendRulesPatch, sendPreGameState, sendPreGameConfirmState, sendPreGameRulesPatch | [MultiplayerSpec](../../modern/server/src/test/scala/MultiplayerSpec.scala) and browser negotiation cover proposals, withdrawal and mutual confirmation. |
+| Gameplay | confirmShips, cancelShipsPlacement, sendTurnAttacks, sendBoardMarks, addToEnemyTimeSeconds | [Bot UI](../../modern/web/phase6.mjs) covers shots and marks. [Multiplayer](../../modern/web/multiplayer.mjs) covers placement cancellation and time gifts. |
+| Requests | sendPlayerRequest, sendPlayerRequestAnswer (both directions) | [Multiplayer](../../modern/web/multiplayer.mjs) covers accepting and declining edits and accepting a rematch. |
+| Updates | gameStateUpdate, gameModeUpdate, newUserErrorMessage, quitCurrentGame, sendQuitGame | [Multiplayer](../../modern/web/multiplayer.mjs) checks private snapshots, reconnect, results and quit. [Bot UI](../../modern/web/phase6.mjs) checks bot matches. |
 | Chat | sendMsg, getAllMessages, newMessage | Private rooms and history in [UI](../../modern/web/phase5.mjs) and [protocol tests](../../modern/web/sessions.mjs) |
 | Puzzles | getRandomPuzzle, getPuzzleSolution, setPuzzleSolved, getPuzzlesSolvedCount | — |
 

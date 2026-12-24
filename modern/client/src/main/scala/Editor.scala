@@ -1,11 +1,11 @@
 package pt.rmartins.battleships.client
 
 import com.raquo.laminar.api.L.*
-import pt.rmartins.battleships.protocol.Action
+import pt.rmartins.battleships.protocol.{Action, Event}
 import pt.rmartins.battleships.shared.model.game.*
 
-class Editor(conn: Connection):
-  val draft = Var(Presets.default)
+class Editor(conn: Connection, lobby: Option[Event.Lobby] = None):
+  val draft = Var(lobby.fold(Presets.default)(_.rules))
   val presets = Var(Presets.load())
 
   private def count(r: Rules,s: Ship) = r.gameFleet.shipCounterMap.get(s.shipId).fold(0)(_._1)
@@ -97,5 +97,24 @@ class Editor(conn: Connection):
           val total = r.gameFleet.shipsList.map(_.piecesSize).sum
           s"$total / ${r.boardSize.x * r.boardSize.y} " + t("cells occupied","casas ocupadas")
         }),
-        button(cls := "primary wide",disabled <-- disabledStart,t("Start bot game","Iniciar jogo"),
-          onClick --> (_ => conn.send(Action.Bot(draft.now()))))))
+        lobby match
+          case None => button(cls := "primary wide",disabled <-- disabledStart,t("Start bot game","Iniciar jogo"),
+            onClick --> (_ => conn.send(Action.Bot(draft.now()))))
+          case Some(state) => div(
+            p(cls := "chip", if state.opponentConfirmed then t("Opponent confirmed","Adversário confirmou")
+              else t("Waiting for opponent","À espera do adversário")),
+            child <-- draft.signal.map(_ == state.rules).distinct.map { unchanged =>
+              if unchanged then
+                button(cls := "primary wide",disabled <-- disabledStart,
+                  if state.confirmed then t("Withdraw confirmation","Retirar confirmação")
+                  else t("Confirm rules","Confirmar regras"),
+                  onClick --> (_ => conn.send(Action.ConfirmRules(!state.confirmed))))
+              else button(cls := "primary wide",disabled <-- disabledStart,t("Propose changes","Propor alterações"),
+                onClick --> { _ =>
+                  val r = draft.now()
+                  conn.send(Action.RulesChange(PreGameRulesPatch(
+                    boardSizePatch = Some(r.boardSize),fleetReplacement = Some(r.gameFleet),
+                    defaultTurnAttacksPatch = Some(r.defaultTurnAttacks),
+                    gameBonusesPatch = Some(r.gameBonuses),timeLimitPatch = Some(r.timeLimit))))
+                })
+            })))

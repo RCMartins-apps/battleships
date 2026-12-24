@@ -65,7 +65,10 @@ class App:
             case None => menu(t)
             case Some(r) => r.setup match
               case Some((rules,view)) => game.panel(t,r,rules,view,() => confirm.set(true))
-              case None => chatRoom(t,r)
+              case None => lobby(t,r)
+          }, child <-- conn.room.signal.map(_.filter(_.peer != "Bot").map(_.peer)).distinct.map {
+            case Some(peer) => chatRoom(t,peer)
+            case None => span()
           })
         },
         footerTag(child.text <-- conn.online.signal.combineWith(health.signal,conn.user.signal).map {
@@ -129,11 +132,21 @@ class App:
         case _ => editor.panel(t)
       })
 
-  private def chatRoom(t: Texts,r: Room) =
+  private def lobby(t: Texts,r: Room): HtmlElement =
+    div(div(cls := "spread matchhead",h1(t("Match with ","Partida com ") + r.peer),
+      button(t("Leave","Sair"),onClick --> (_ => confirm.set(true)))),
+      r.lobby match
+        case None => div(cls := "card",
+          p(t("Set up a match and agree on the rules before placing your fleets.",
+            "Prepara uma partida e combina as regras antes de posicionar as frotas.")),
+          button(cls := "primary wide",t("Set up match","Preparar partida"),
+            disabled <-- conn.online.signal.map(!_),
+            onClick --> (_ => conn.send(Action.Start(r.peer,Presets.default)))))
+        case Some(state) => new Editor(conn,Some(state)).panel(t))
+
+  private def chatRoom(t: Texts,peer: String) =
     val msg = input(maxLength := 512,placeholder := t("Message","Mensagem"))
-    div(cls := "card narrow",
-      div(cls := "spread",h2(t("Private chat","Conversa privada") + " · " + r.peer),
-        button(t("Leave","Sair"),onClick --> (_ => confirm.set(true)))),
+    div(cls := "card chat",h2(t("Private chat","Conversa privada") + " · " + peer),
       div(
           div(cls := "messages",role := "log",children <-- conn.messages.signal.map(_.map { m =>
             p(strong(m.author)," ",m.text)

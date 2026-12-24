@@ -93,7 +93,7 @@ class Gateway(ref: Ref.Synchronized[Gateway.State]):
     }
 
   private def snapshot(game: String, m: Match, i: Int) =
-    Reply(Event.Snapshot(m.rules, m.view(i)), game = Some(game), revision = Some(m.revision))
+    Reply(m.event(i), game = Some(game), revision = Some(m.revision))
 
   private def launch(game: String, keys: Vector[String], m: Match) =
     def reply(i: Int, r: Reply) = ref.get.flatMap { s =>
@@ -134,6 +134,16 @@ class Gateway(ref: Ref.Synchronized[Gateway.State]):
           u.seen.find(_.request.contains(cmd.id)) match
             case Some(reply) => send(q, reply).as(s)
             case None => cmd.action match
+              case Action.Start(name,rules) if room.exists(r => r.running.isEmpty && r.players.size == 2) =>
+                val r = room.get
+                val peer = (r.players - id).head
+                val game = cmd.game.get
+                if s.users(peer).session.name != name || !Match.validRules(rules) then invalid
+                else
+                  val lobby = Match.start(rules,me,name).copy(confirmations = Some(Set.empty))
+                  launch(game,Vector(id,peer),lobby).flatMap { running =>
+                    answer(s.copy(rooms = s.rooms.updated(game,r.copy(running = Some(running)))), Event.Ack)
+                  }
               case Action.Bot(_) if prepared.isDefined && !s.rooms.values.exists(_.players(id)) =>
                 val game = UUID.randomUUID().toString
                 launch(game,Vector(id),prepared.get).flatMap { running =>
@@ -157,7 +167,8 @@ class Gateway(ref: Ref.Synchronized[Gateway.State]):
                   answer(s.copy(rooms=s.rooms - cmd.game.get),Event.Ack)
               case Action.Invite(name, rematch) =>
                 lookup(name) match
-                  case Some(k) if s.users(k).out.nonEmpty =>
+                  case Some(k) if s.users(k).out.nonEmpty &&
+                    !s.rooms.values.exists(r => r.players(k) || r.players(id)) =>
                     notifyUser(k, Reply(Event.Invitation(me, rematch))) *>
                       answer(s.copy(invites = s.invites.updated(id -> k, rematch)), Event.Ack)
                   case _ => invalid

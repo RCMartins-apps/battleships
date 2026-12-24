@@ -84,7 +84,7 @@ final class Table private (
       initial <- state.get
       _ <- schedule(initial)
       _ <- (ZIO.sleep(200.millis) *> queue.offer(Work.Tick)).forever.forkScoped
-        .when(initial.rules.timeLimit.toOption.nonEmpty)
+        .when(initial.confirmations.isDefined || initial.rules.timeLimit.toOption.nonEmpty)
       _ <- queue.take.flatMap(handle).forever
     yield ()
   }

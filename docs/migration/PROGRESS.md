@@ -4,7 +4,7 @@
 
 ## Current handoff
 
-**Next work is 7A.** Extend Gateway's private chat rooms into negotiated matches. Handle Action.Start, rules patches and confirmation, edit requests, placement cancellation and time gifts. Use Table for both authenticated players. Keep chat available alongside GameScreen. Adapt the bot-only rematch action for mutual consent and verify both players' private snapshots.
+**Next work is 7B.** Start with the legacy puzzle fixture in DomainTest and the legacy generator. Port generation and solution checks to the server, keep solutions private and track unique completions. Exercise both legacy and generated puzzles in Laminar.
 
 **Commands** — See [modern build](../../modern/README.md).
 
@@ -26,7 +26,7 @@ Run in order unless a dependency is blocked. 1A can proceed independently of 0B.
 - [x] 5B Recreate mode menus, rules and fleet presets. Verify saved presets and start a configurable bot game from the browser.
 - [x] 6A Port canvas rendering and input. Test resizing, rotation, pointer selection, touch, marks, previews and cleanup.
 - [x] 6B Finish the bot journey in Playwright including timers, results and rematch. Check both desktop and mobile layouts against the redesign.
-- [ ] 7A Finish multiplayer. Test two isolated browser contexts through invite, rule changes, placement, requests, time adjustments, reconnection, completion and quit. Inspect each player's network payloads for leaks.
+- [x] 7A Finish multiplayer. Test two isolated browser contexts through invite, rule changes, placement, requests, time adjustments, reconnection, completion and quit. Inspect each player's network payloads for leaks.
 - [ ] 7B Restore puzzle generator, files, solutions and progress. Play a legacy fixture and a new puzzle. Verify repeated completion cannot inflate counts.
 - [ ] 8A Fill every parity evidence cell. Run all three modes against production assets, review packaging, rollback, CI and deployment configuration.
 - [ ] 8B After parity, retire legacy modules, promote modern build, remove obsolete plugins, globals and dependencies. Verify clean build, tests, production startup, dependency reports and source imports free of Udash. Update README, cloud instructions and AGENTS.md.
@@ -47,3 +47,4 @@ Replace the current handoff after each increment. Keep a compact evidence entry 
 - **5A and 5B** From modern/ ran `./cloud-sbt test client/fastLinkJS` (8 JVM, 8 JS, 10 server tests passed). With server/run and Vite running, in modern/web set CHROMIUM=/usr/bin/chromium and ran `node phase5.mjs`, `npm test`, `node sessions.mjs` and `npm run build`. All passed. Two browser contexts tested language remounts, invite dialog, chat history after refresh, saved rule changes, a 9×9 four-ship bot match restored at placement, logout and guest login. Vite warns about the fast-linked chunk size. Legacy preset cookie import remains unverified.
 - **6A** Added SeaGrid, Deployment and GameScreen. Compared against the pinned BoardView placement, own/enemy charts and turn hints by source inspection. Checked desktop and touch screenshots. From modern/ ran `./cloud-sbt test client/fastLinkJS` (8 JVM, 8 JS, 10 server tests passed). MatchSpec checks clock projections and turn boundaries.
 - **6B** With server/run and Vite running, in modern/web exported CHROMIUM=/usr/bin/chromium and ran `node phase6.mjs`, `node sessions.mjs`, `node smoke.mjs`, `node phase5.mjs` and `npm run build`. All passed. Playwright checked rotation, invalid cells, undo, auto-place, DPR resizing, persisted notes, clock countdown, salvo revisions, turn history, results, rematch and observer disposal. Final run took 2 desktop and 10 touch turns. Vite still warns about the fast-linked chunk size. Touch coverage uses Chromium emulation.
+- **7A** Gateway and Table now run two-player matches with negotiated rules, private views and chat. From modern/ ran `./cloud-sbt test server/run` and `./cloud-sbt client/fastLinkJS` (8 JVM, 8 JS, 14 server tests passed). With Vite and server running, in modern/web exported CHROMIUM=/usr/bin/chromium and ran `node multiplayer.mjs`, `node smoke.mjs`, `node sessions.mjs`, `node phase5.mjs`, `node phase6.mjs` and `npm run build`. All passed. Two isolated Chromium contexts checked a timed 6×6 game, both recipients' WebSocket payloads, rule negotiation, edit consent, placement cancellation, chat, gifts, refresh, result, rematch and exit. Coverage is local and uses a single ship per player. Vite still warns about bundle size.
