@@ -2,7 +2,7 @@
 
 The migration goal is a ZIO server and Scala.js/Laminar client with zero Udash dependencies. Preserve game rules, bot behaviour, puzzle data and both languages. Use the redesign for visual direction.
 
-Use the latest default branch (currently `master`) as the integration base for small migration increments. Intermediate revisions may be incomplete. Keep `redesign_frontend` as a reference. Check .github/workflows before publishing changes. At baseline, pushes to master deploy to production and pull requests can deploy to development. Keep releases separate from migration work.
+Use the latest default branch (currently `master`) as the integration base for small migration increments. Intermediate revisions may be incomplete. Keep `redesign_frontend` as a reference. Check .github/workflows before publishing changes. Production deployment is manual. However, pull requests can deploy to development. Keep releases separate from migration work.
 
 ## Resuming the migration
 
