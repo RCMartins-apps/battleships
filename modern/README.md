@@ -15,3 +15,11 @@ Use the exact browser origin http://localhost:5173 in development. Set BATTLESHI
 With the server and Vite running, run `CHROMIUM=/usr/bin/chromium node phase5.mjs` in web/. This opens two isolated Chromium contexts and exercises the UI through both languages, session restoration, invitation and private chat, saved setup, match creation, room exit and guest login. The test stops at the fleet placement screen.
 
 Choose a session name or play as a guest. Language and named rule presets persist in local storage on this browser. Saving an existing name replaces that preset. On first use the editor also looks for legacy fleets-N cookies. Session credentials stay in an HttpOnly cookie. The three menu routes use #bots, #players and #puzzles. Multiplayer currently supports invitations and chat. Interactive boards and puzzles are tracked separately.
+
+## Playing a bot match
+
+Choose a fleet and rules, then start a bot game. Select a ship and tap its bounding box's top-left cell, or use Auto-place. Ships require one cell of separation, including diagonals. Rotate changes the preview. Undo removes the last ship. Confirm starts the clock.
+
+Tap enemy cells to select targets, tap a selection again to remove it, then fire the complete salvo. A radar bonus reveals a mark without spending a normal shot. For mixed salvos the server gives aggregate hints. Use Turn history to review the cells and hints together. Mark mode cycles personal notes through ship, water and clear. The server decides expiry and the winner. Rematch creates a fresh bot game with the same rules.
+
+Run `CHROMIUM=/usr/bin/chromium node phase6.mjs` from web/ against the running server and Vite. The browser test uses mouse and touch contexts, checks canvas sizing and cleanup, restores marks across refresh and plays through results and rematch. Unconfirmed placement drafts and unsubmitted shots are local to the page.

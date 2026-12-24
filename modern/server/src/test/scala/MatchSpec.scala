@@ -37,7 +37,10 @@ object MatchSpec extends ZIOSpecDefault:
     },
     test("phase 0 allowance, last nanosecond and timeout") {
       val timed = ready.copy(sides = ready.sides.map(_.copy(timer = Some(Timer(3000000000L,1000000000L)))))
-      assertTrue(timed.tick(1000000000L).current.timer.contains(Timer(3000000000L,0)),
+      assertTrue(timed.tick(1500000000L).view(0).clock.contains(ClockView(2500,0)),
+        timed.tick(1500000000L).view(1).opponentClock.contains(ClockView(2500,0)),
+        timed.tick(1500000000L).view(1).clock.contains(ClockView(3000,1000)),
+        timed.tick(1000000000L).current.timer.contains(Timer(3000000000L,0)),
         timed.tick(3999999999L).current.timer.contains(Timer(1,0)),
         timed.tick(4000000000L).winner.contains(1),
         timed.tick(5000000000L).current.timer.contains(Timer(0,0)))

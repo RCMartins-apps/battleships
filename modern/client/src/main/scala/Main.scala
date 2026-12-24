@@ -13,6 +13,7 @@ object Main:
 
 class App:
   val conn = new Connection
+  val game = new GameScreen(conn)
   val editor = new Editor(conn)
   val pt = Var(Presets.read("language").contains("pt"))
   val confirm = Var(false)
@@ -62,7 +63,9 @@ class App:
           case None => login(t)
           case Some(_) => div(child <-- conn.room.signal.map {
             case None => menu(t)
-            case Some(r) => room(t,r)
+            case Some(r) => r.setup match
+              case Some((rules,view)) => game.panel(t,r,rules,view,() => confirm.set(true))
+              case None => chatRoom(t,r)
           })
         },
         footerTag(child.text <-- conn.online.signal.combineWith(health.signal,conn.user.signal).map {
@@ -126,19 +129,12 @@ class App:
         case _ => editor.panel(t)
       })
 
-  private def room(t: Texts,r: Room) =
+  private def chatRoom(t: Texts,r: Room) =
     val msg = input(maxLength := 512,placeholder := t("Message","Mensagem"))
     div(cls := "card narrow",
-      div(cls := "spread",h2(if r.setup.isDefined then t("Fleet placement","Posicionamento da frota")
-        else t("Private chat","Conversa privada") + " · " + r.peer),
+      div(cls := "spread",h2(t("Private chat","Conversa privada") + " · " + r.peer),
         button(t("Leave","Sair"),onClick --> (_ => confirm.set(true)))),
-      r.setup match
-        case Some((rules,_)) => div(
-          h3(t("Game against bot","Jogo contra o computador")),
-          p(s"${rules.boardSize.x} × ${rules.boardSize.y} · ${rules.gameFleet.shipAmount} " + t("ships","navios")),
-          p(t("Match created. Interactive placement is coming next.",
-            "Jogo criado. O posicionamento interativo estará disponível em breve.")))
-        case None => div(
+      div(
           div(cls := "messages",role := "log",children <-- conn.messages.signal.map(_.map { m =>
             p(strong(m.author)," ",m.text)
           }), onMountBind { ctx => conn.messages.signal.changes --> { _ =>

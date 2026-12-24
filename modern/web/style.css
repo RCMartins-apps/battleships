@@ -73,3 +73,49 @@ summary{color:var(--sea);margin-top:18px}
  .welcome{grid-template-columns:1.25fr 1fr}
 }
 .summary{font-size:14px;margin:12px 0}
+
+/* Match charts */
+.wrap:has(.match){padding-top:22px}
+.matchhead{margin-bottom:20px}
+.matchhead h1{font-size:clamp(26px,3vw,38px);margin-bottom:2px}
+.deployment,.boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.deployment{grid-template-columns:1.35fr 1fr}
+.chart{padding:clamp(12px,2vw,22px)}
+.chart h2{font-size:20px}
+.sea{display:block;width:100%;max-width:min(100%,52vh);margin:auto;touch-action:manipulation;cursor:crosshair}
+.home .sea{cursor:default}
+.sea:focus-visible{outline:3px solid #027870;outline-offset:3px}
+.kit h3{margin:0}
+.kit p,.controls p,.report,.key{font-size:14px;margin:12px 0 0}
+.tools,.fleet,.damage{display:flex;flex-wrap:wrap;gap:8px}
+.fleet{margin:20px 0}
+.fleet button{display:grid;justify-items:center;gap:8px;align-content:space-between;font-size:14px;min-width:88px}
+.fleet .shape span{background:var(--sea)}
+.picked,.picked:hover{color:white;background:#143d50}
+.picked .shape span{background:#ffbf65}
+.tools button,.controls button{flex:1}
+.controls{margin-top:16px}
+.controls .row{gap:6px;flex-wrap:wrap}
+.controls button{white-space:nowrap;padding-inline:9px}
+.controls button.primary{flex:1.6}
+.damage{margin:10px 0 2px;max-height:72px;overflow:auto;gap:4px}
+.damage span,.clock{border-radius:6px;font-size:12px;font-weight:650;background:#e4f0ef;padding:4px 8px;color:#0f605c}
+.damage .lost{background:#ffe5d9;color:#9e3b2b;text-decoration:line-through}
+.clock{font:600 16px monospace;background:#153b50;color:white}
+.report{font-weight:650;color:#153b50}
+.key{white-space:pre-wrap;line-height:2}
+@media(max-width:760px){
+ .deployment,.boards{grid-template-columns:minmax(0,1fr);gap:12px}
+ .sea{max-width:min(100%,440px)}
+ .kit{padding:16px}
+ .kit p{margin-top:6px}
+ .fleet{margin:10px 0;gap:5px}
+ .fleet button{padding:6px;min-width:74px;font-size:12px}
+ .tools button{padding-inline:7px}
+ .matchhead{margin-bottom:12px}
+ .matchhead .row{flex-wrap:wrap}
+ .matchhead p{font-size:13px}
+}
+.report p{color:inherit}
+.logline{margin:8px 0;padding-top:8px;border-top:1px solid var(--border)}
+.logline p{margin:4px 0;color:#526b74}

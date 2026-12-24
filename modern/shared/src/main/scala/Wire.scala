@@ -8,11 +8,14 @@ case class Login(name: Option[String]) derives JsonCodec
 case class Message(author: String, text: String) derives JsonCodec
 case class Placement(id: ShipId, rotation: Rotation, at: Coordinate) derives JsonCodec
 
+case class ClockView(totalMillis: Long, allowanceMillis: Long) derives JsonCodec
+
 // A live snapshot can carry only the recipient's placements.
 case class View(
   own: List[Placement], opponent: String, ready: Boolean, opponentReady: Boolean,
   mine: List[TurnPlay], incoming: List[TurnPlay], marks: List[(Coordinate, BoardMark)],
-  turn: Option[Turn], attacks: List[AttackType], winner: Option[String]
+  turn: Option[Turn], attacks: List[AttackType], winner: Option[String],
+  clock: Option[ClockView] = None, opponentClock: Option[ClockView] = None
 ) derives JsonCodec
 
 @jsonDiscriminator("type")

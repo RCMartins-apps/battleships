@@ -4,7 +4,7 @@
 
 ## Current handoff
 
-**Next work is 6A.** Replace the placement summary in modern/client/src/main/scala/Main.scala with responsive canvas boards. Keep the revision from Reply in Room and include it on placement and attack commands in Connection.scala. Add pointer, resizing and unmount checks. Live timers need clock data in View. Multiplayer rule negotiation and puzzles remain in Phase 7.
+**Next work is 7A.** Extend Gateway's private chat rooms into negotiated matches. Handle Action.Start, rules patches and confirmation, edit requests, placement cancellation and time gifts. Use Table for both authenticated players. Keep chat available alongside GameScreen. Adapt the bot-only rematch action for mutual consent and verify both players' private snapshots.
 
 **Commands** — See [modern build](../../modern/README.md).
 
@@ -24,8 +24,8 @@ Run in order unless a dependency is blocked. 1A can proceed independently of 0B.
 - [x] 4B Add match queues, timers and bots. Test duplicate attacks, simultaneous timeout, independent games and resource cleanup. Finish a bot game through the protocol.
 - [x] 5A Implement Laminar shell, routing, state, sessions, dialogs, chat and both languages. Verify refresh, logout and remounts.
 - [x] 5B Recreate mode menus, rules and fleet presets. Verify saved presets and start a configurable bot game from the browser.
-- [ ] 6A Port canvas rendering and input. Test resizing, rotation, pointer selection, touch, marks, previews and cleanup.
-- [ ] 6B Finish the bot journey in Playwright including timers, results and rematch. Check both desktop and mobile layouts against the redesign.
+- [x] 6A Port canvas rendering and input. Test resizing, rotation, pointer selection, touch, marks, previews and cleanup.
+- [x] 6B Finish the bot journey in Playwright including timers, results and rematch. Check both desktop and mobile layouts against the redesign.
 - [ ] 7A Finish multiplayer. Test two isolated browser contexts through invite, rule changes, placement, requests, time adjustments, reconnection, completion and quit. Inspect each player's network payloads for leaks.
 - [ ] 7B Restore puzzle generator, files, solutions and progress. Play a legacy fixture and a new puzzle. Verify repeated completion cannot inflate counts.
 - [ ] 8A Fill every parity evidence cell. Run all three modes against production assets, review packaging, rollback, CI and deployment configuration.
@@ -45,3 +45,5 @@ Replace the current handoff after each increment. Keep a compact evidence entry 
 - **4A** From modern/ ran `./cloud-sbt server/test`. Seven server tests passed including MatchSpec placement, invalid turn, hit, bonus radar, clock boundaries and win scenarios. BotHelper compiles with its original algorithms.
 - **4B** From modern/ ran `./cloud-sbt server/test` (10 passed). TableSpec covers clock races, stale requests, bot decisions, isolation and cleanup. Ran `server/run` and the sessions.mjs command with Vite. Completed a 1×1 bot game through the socket including placement, fire, victory and quit. Limits in Match.validRules are provisional. Larger games and multiplayer still need browser checks.
 - **5A and 5B** From modern/ ran `./cloud-sbt test client/fastLinkJS` (8 JVM, 8 JS, 10 server tests passed). With server/run and Vite running, in modern/web set CHROMIUM=/usr/bin/chromium and ran `node phase5.mjs`, `npm test`, `node sessions.mjs` and `npm run build`. All passed. Two browser contexts tested language remounts, invite dialog, chat history after refresh, saved rule changes, a 9×9 four-ship bot match restored at placement, logout and guest login. Vite warns about the fast-linked chunk size. Legacy preset cookie import remains unverified.
+- **6A** Added SeaGrid, Deployment and GameScreen. Compared against the pinned BoardView placement, own/enemy charts and turn hints by source inspection. Checked desktop and touch screenshots. From modern/ ran `./cloud-sbt test client/fastLinkJS` (8 JVM, 8 JS, 10 server tests passed). MatchSpec checks clock projections and turn boundaries.
+- **6B** With server/run and Vite running, in modern/web exported CHROMIUM=/usr/bin/chromium and ran `node phase6.mjs`, `node sessions.mjs`, `node smoke.mjs`, `node phase5.mjs` and `npm run build`. All passed. Playwright checked rotation, invalid cells, undo, auto-place, DPR resizing, persisted notes, clock countdown, salvo revisions, turn history, results, rematch and observer disposal. Final run took 2 desktop and 10 touch turns. Vite still warns about the fast-linked chunk size. Touch coverage uses Chromium emulation.

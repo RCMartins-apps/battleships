@@ -5,6 +5,7 @@ import pt.rmartins.battleships.shared.model.game.*
 import pt.rmartins.battleships.shared.model.utils.BoardUtils
 
 case class Timer(total: Long, allowance: Long):
+  def view = ClockView(total / 1000000, allowance / 1000000)
   def tick(nanos: Long): Timer =
     val elapsed = nanos.max(0L)
     Timer((total - (elapsed - allowance).max(0L)).max(0L), (allowance - elapsed).max(0L))
@@ -37,7 +38,8 @@ case class Match(rules: Rules, sides: Vector[Side], active: Int = 0,
     val other = sides(1-i)
     val myTurn = playing && active == i
     View(p.ships, other.name, p.ready, other.ready, p.plays, other.plays, p.marks.toList,
-      Option.when(myTurn)(p.turn), if myTurn then attacks else Nil, winner.map(sides(_).name))
+      Option.when(myTurn)(p.turn), if myTurn then attacks else Nil, winner.map(sides(_).name),
+      p.timer.map(_.view), other.timer.map(_.view))
 
   private def put(i: Int, side: Side) = copy(sides = sides.updated(i, side))
   def tick(elapsed: Long): Match =

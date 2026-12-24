@@ -8,7 +8,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js.timers.*
 import zio.json.*
 
-case class Room(id: String, peer: String, setup: Option[(Rules, View)])
+case class Room(id: String, peer: String, setup: Option[(Rules, View)], revision: Option[Long], received: Double)
 
 class Connection:
   val user = Var(Option.empty[String])
@@ -23,7 +23,14 @@ class Connection:
   private var generation = 0
   private var pending = Map.empty[String,Action]
 
+  private var rematch = Option.empty[Rules]
+
+  def again(rules: Rules): Unit =
+    rematch = Some(rules)
+    send(Action.Quit)
+
   def stop(): Unit =
+    rematch = None
     generation += 1
     retry.foreach(clearTimeout)
     retry = None
@@ -98,14 +105,14 @@ class Connection:
       val id = scala.scalajs.js.Date.now().toLong.toString + "-" + scala.util.Random.nextInt().toString
       val game = if action == Action.Sync then None else room.now().map(_.id)
       pending += id -> action
-      socket.foreach(_.send(Command(1,id,action,game).toJson))
+      socket.foreach(_.send(Command(1,id,action,game,room.now().flatMap(_.revision)).toJson))
 
   private def receive(r: Reply): Unit =
     val sent = r.request.flatMap(pending.get)
     r.request.foreach(id => pending -= id)
     def enter(peer: String, setup: Option[(Rules,View)]): Unit =
       r.game.foreach { game =>
-        room.set(Some(Room(game,peer,setup)))
+        room.set(Some(Room(game,peer,setup,r.revision,dom.window.performance.now())))
         invite.set(None)
         notice.set("")
         if setup.isEmpty then send(Action.History)
@@ -114,7 +121,11 @@ class Connection:
       case Event.Joined(s) =>
         online.set(true)
         send(Action.Sync)
-      case Event.Closed => leave()
+      case Event.Closed =>
+        leave()
+        val next = rematch
+        rematch = None
+        next.foreach(rules => send(Action.Bot(rules)))
       case Event.Invitation(from,_) => invite.set(Some(from))
       case Event.Answer(from,true) => enter(from,None)
       case Event.Answer(_,false) => notice.set("declined")
@@ -127,6 +138,7 @@ class Connection:
       case Event.Chat(ms) if r.game == room.now().map(_.id) =>
         if sent.contains(Action.History) then messages.set(ms)
         else messages.update(old => (old ++ ms).takeRight(100))
+      case Event.Failed(Failure.Stale) => send(Action.Sync)
       case Event.Failed(_) => notice.set(sent match
         case Some(Action.Bot(_)) => "fleet"
         case Some(Action.Invite(_,_)) => "missing"
