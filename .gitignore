@@ -14,3 +14,10 @@ gen
 .bsp
 
 puzzles/
+web/node_modules/
+web/generated/
+web/dist/
+.metals/
+.bloop/
+web/optimized/
+web/.vite/

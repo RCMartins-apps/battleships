@@ -2,6 +2,12 @@
 
 [Progress and acceptance checks](PROGRESS.md) · [Source and behaviour inventory](REFERENCE.md)
 
+## Final architecture
+
+The Scala 3 build now lives at the repository root. See the [README](../../README.md) for supported commands. The following delivery plan records the migration history. Git revision `7cc6d6f` is the tested pre-cutover package baseline under modern/. The final build separates optimized and development linker output so a local development rebuild cannot replace the production input.
+
+The archive contains Java runtime dependencies, compiled application jars, a launcher and the optimized Vite bundle. ZIO HTTP serves the in-memory asset map and the API on one origin. CI unpacks and tests this archive on a fresh port before uploading it. Obsolete SSH deployment jobs were removed. Deployment requires separate operator action.
+
 ## Delivery strategy
 
 Build a working bot game first. A guest should be able to choose a default fleet, place ships, take turns, finish and play again. This exercises the server, shared protocol, canvas and client lifecycle before adding multiplayer complexity. Keep the legacy implementation available for comparison. Add multiplayer and puzzles, then switch packaging and remove Udash.

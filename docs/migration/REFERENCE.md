@@ -18,7 +18,7 @@ The redesign is unfinished. Use master tests and service behaviour to resolve ga
 
 ## Source map
 
-Paths under each module start at src/main/scala/pt/rmartins/battleships. Use `git ls-files '*GameService.scala'` to distinguish same-named services.
+Paths under each module start at src/main/scala/pt/rmartins/battleships. Use `git ls-tree -r --name-only 6a83b41 | grep GameService.scala` to distinguish same-named services.
 
 | Area | Inspect | Preserve or extract |
 | --- | --- | --- |
@@ -35,15 +35,15 @@ These are source method names, grouped by function. Record replacement test path
 
 | Group | Calls and notifications | Evidence |
 | --- | --- | --- |
-| Service access | auth, secure, game, chat, translations | [HTTP and socket checks](../../modern/web/sessions.mjs) cover authentication, protected rooms and chat. [Bilingual UI](../../modern/web/phase5.mjs) checks local translations. |
-| Session | loginUsername, loginToken, logout (both auth and secure game paths) | HTTP cookie restoration replaces loginToken in [UI](../../modern/web/phase5.mjs) and [protocol tests](../../modern/web/sessions.mjs) |
-| Lobby | startGameWithBots, invitePlayer, sendPlayerInviteAnswer, sendInviteRequest, sendInviteResponse, startPreGameWithPlayer | [Invites](../../modern/web/phase5.mjs) and [two-player setup](../../modern/web/multiplayer.mjs) |
-| Rules | confirmRules, cancelRules, sendRulesPatch, sendPreGameState, sendPreGameConfirmState, sendPreGameRulesPatch | [MultiplayerSpec](../../modern/server/src/test/scala/MultiplayerSpec.scala) and browser negotiation cover proposals, withdrawal and mutual confirmation. |
-| Gameplay | confirmShips, cancelShipsPlacement, sendTurnAttacks, sendBoardMarks, addToEnemyTimeSeconds | [Bot UI](../../modern/web/phase6.mjs) covers shots and marks. [Multiplayer](../../modern/web/multiplayer.mjs) covers placement cancellation and time gifts. |
-| Requests | sendPlayerRequest, sendPlayerRequestAnswer (both directions) | [Multiplayer](../../modern/web/multiplayer.mjs) covers accepting and declining edits and accepting a rematch. |
-| Updates | gameStateUpdate, gameModeUpdate, newUserErrorMessage, quitCurrentGame, sendQuitGame | [Multiplayer](../../modern/web/multiplayer.mjs) checks private snapshots, reconnect, results and quit. [Bot UI](../../modern/web/phase6.mjs) checks bot matches. |
-| Chat | sendMsg, getAllMessages, newMessage | Private rooms and history in [UI](../../modern/web/phase5.mjs) and [protocol tests](../../modern/web/sessions.mjs) |
-| Puzzles | getRandomPuzzle, getPuzzleSolution, setPuzzleSolved, getPuzzlesSolvedCount | [PuzzleSpec](../../modern/server/src/test/scala/PuzzleSpec.scala) covers generation, files, session isolation and concurrent submissions. [Puzzle UI](../../modern/web/puzzles.mjs) plays legacy and new boards, checks counts and reveals. |
+| Service access | auth, secure, game, chat, translations | [HTTP and socket checks](../../web/sessions.mjs) cover authentication, protected rooms and chat. [Bilingual UI](../../web/phase5.mjs) checks local translations and legacy fleet cookie import. |
+| Session | loginUsername, loginToken, logout (both auth and secure game paths) | HTTP cookie restoration replaces loginToken in [UI](../../web/phase5.mjs) and [protocol tests](../../web/sessions.mjs) |
+| Lobby | startGameWithBots, invitePlayer, sendPlayerInviteAnswer, sendInviteRequest, sendInviteResponse, startPreGameWithPlayer | [Invites](../../web/phase5.mjs) and [two-player setup](../../web/multiplayer.mjs) |
+| Rules | confirmRules, cancelRules, sendRulesPatch, sendPreGameState, sendPreGameConfirmState, sendPreGameRulesPatch | [MultiplayerSpec](../../server/src/test/scala/MultiplayerSpec.scala) and browser negotiation cover proposals, withdrawal and mutual confirmation. |
+| Gameplay | confirmShips, cancelShipsPlacement, sendTurnAttacks, sendBoardMarks, addToEnemyTimeSeconds | [Bot UI](../../web/phase6.mjs) covers shots and marks. [Multiplayer](../../web/multiplayer.mjs) covers placement cancellation and time gifts. |
+| Requests | sendPlayerRequest, sendPlayerRequestAnswer (both directions) | [Multiplayer](../../web/multiplayer.mjs) covers accepting and declining edits and accepting a rematch. |
+| Updates | gameStateUpdate, gameModeUpdate, newUserErrorMessage, quitCurrentGame, sendQuitGame | [Multiplayer](../../web/multiplayer.mjs) checks private snapshots, reconnect, results and quit. [Bot UI](../../web/phase6.mjs) checks bot matches. |
+| Chat | sendMsg, getAllMessages, newMessage | Private rooms and history in [UI](../../web/phase5.mjs) and [protocol tests](../../web/sessions.mjs) |
+| Puzzles | getRandomPuzzle, getPuzzleSolution, setPuzzleSolved, getPuzzlesSolvedCount | [PuzzleSpec](../../server/src/test/scala/PuzzleSpec.scala) covers generation, files, session isolation and concurrent submissions. [Puzzle UI](../../web/puzzles.mjs) plays legacy and new boards, checks counts and reveals. |
 
 ## Validation sources
 

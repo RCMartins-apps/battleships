@@ -1,79 +1,66 @@
-# My Udash App
+# Battleships
 
-Thank you for choosing Udash! Your Udash Starter Pack is ready to compile and run. 
-It contains simple chat application, which presents example usage of the most important 
-Udash features, e.g. properties and bidirectional RPC, 
-[Bootstrap](https://getbootstrap.com/docs/3.3/) Components, i18n, etc.
+Play against a bot, invite another player or solve a fleet puzzle. The server uses Scala 3 and ZIO HTTP. The browser uses Scala.js, Laminar and Canvas. Both share the rules and JSON protocol.
 
-## Compile and run
+## Development
 
-The project is using [SBT](https://www.scala-sbt.org/) for configuration. We assume that 
-you have SBT installed on your system, so when you type `sbt sbtVersion` in your console, 
-you should see something like:
+From the repository root use Java 21, sbt and Node 24. Cloud checkouts with /workspace/.scala-tools/sbt.jar can substitute ./cloud-sbt for sbt to use system Java and a writable cache.
 
-```sbtshell
-[info] 1.5.5
+1. Run `sbt clean test server/compile client/fastLinkJS`.
+2. Run `sbt server/run` and leave it running on port 8080.
+3. In web/ run `npm ci` and `npm run dev`. Vite on port 5173 proxies /health, /api and /ws. Expect “Server ready”.
+4. For Scala.js edits run `sbt '~client/fastLinkJS'` from the root in a separate terminal. Vite reloads generated modules. Restart server/run after server changes.
+5. In web/ run `CHROMIUM=/usr/bin/chromium npm test` with both services running. Alternatively install Playwright Chromium with `npx playwright install chromium` and run `npm test`. For a production bundle run `sbt client/fullLinkJS` from the root, then `npm run build` in web/. Vite uses web/optimized for builds and web/generated for development.
+
+Use the exact browser origin http://localhost:5173 in development. Set BATTLESHIPS_ORIGIN for another origin. HTTPS enables Secure cookies. Session tokens, names, chat and rooms are memory-only and reset on process restart. Sessions expire after 24 hours. Run `CHROMIUM=/usr/bin/chromium node sessions.mjs` in web/ against a fresh server to test three isolated contexts.
+
+## Phase 5 browser checks
+
+With the server and Vite running, run `CHROMIUM=/usr/bin/chromium node phase5.mjs` in web/. This opens two isolated Chromium contexts and exercises the UI through both languages, session restoration, invitation and private chat, saved setup, match creation, room exit and guest login. The test stops at the fleet placement screen.
+
+Choose a session name or play as a guest. Language and named rule presets persist in local storage on this browser. Saving an existing name replaces that preset. On first use the editor also looks for legacy fleets-N cookies. Session credentials stay in an HttpOnly cookie. The three menu routes use #bots, #players and #puzzles.
+
+## Playing a bot match
+
+Choose a fleet and rules, then start a bot game. Select a ship and tap its bounding box's top-left cell, or use Auto-place. Ships require one cell of separation, including diagonals. Rotate changes the preview. Undo removes the last ship. Confirm starts the clock.
+
+Tap enemy cells to select targets, tap a selection again to remove it, then fire the complete salvo. A radar bonus reveals a mark without spending a normal shot. For mixed salvos the server gives aggregate hints. Use Turn history to review the cells and hints together. Mark mode cycles personal notes through ship, water and clear. The server decides expiry and the winner. Rematch creates a fresh bot game with the same rules.
+
+Run `CHROMIUM=/usr/bin/chromium node phase6.mjs` from web/ against the running server and Vite. The browser test uses mouse and touch contexts, checks canvas sizing and cleanup, restores marks across refresh and plays through results and rematch. Unconfirmed placement drafts and unsubmitted shots are local to the page.
+
+## Playing another person
+
+Open Multiplayer and invite a connected player by name. After acceptance either player can select Set up match. That player goes first. Proposing changes clears both confirmations. Both players must confirm the current rules to begin placement.
+
+You can cancel placement until the other fleet is ready. Reopening rules during placement requires the other player's consent and resets both fleets. In timed matches you can give your opponent 30 seconds. Chat stays available throughout the match. Refreshing restores confirmed placements and chat. Accepting a rematch resets the boards and switches who starts.
+
+Run `CHROMIUM=/usr/bin/chromium node multiplayer.mjs` in web/ with the server and Vite running. This exercises a complete match and checks the WebSocket messages received by both browsers.
+
+## Playing puzzles
+
+Choose Puzzles and mark every ship cell. Dots are confirmed water. Ships may rotate and must stay separated, including diagonally. Tap an unconfirmed cell to cycle through ship, water and blank. For imported games with turn history, each group of hints applies to the whole salvo. Check answer compares the full set of ship cells on the server. Reveal shows the answer and prevents future credit for that puzzle in this session. Next puzzle prefers unsolved, unrevealed puzzles.
+
+Progress counts unique puzzle IDs for the current session. Refreshing keeps that count and draws a puzzle again. Draft marks are local to the screen. Logging out, session expiry or restarting the server clears progress.
+
+The server reads version 1.0 CorrectShipBoardMarks JSON files from `puzzles/` relative to the working directory. Set `BATTLESHIPS_PUZZLES` to an absolute path to reuse an existing collection. The filename stem is the ID. Keep this directory private and writable, outside the web root. At startup the server skips invalid files and adds generated puzzles until there are at least 12. Generated files persist across restarts. The new generator uses 6×6 to 8×8 boards with three random small ships and removes water clues while preserving a unique solution.
+
+For the browser test, use a temporary collection. From the repository root run
+
+```sh
+export BATTLESHIPS_PUZZLES="$(mktemp -d)"
+cp docs/migration/fixtures/submarine.json "$BATTLESHIPS_PUZZLES/"
+echo "$BATTLESHIPS_PUZZLES"
+./cloud-sbt test client/fastLinkJS server/run
 ```
 
-From our experience the most convenient way to develop Udash applications is to keep compilation of the backend 
-and the frontend modules separate. 
-This configuration follows this rule, but feel free to change it as you like. 
-The compilation of the whole project can be triggered with the following command: 
-`sbt compile compileStatics run`. 
+With Vite running, in another shell from web/ run `BATTLESHIPS_PUZZLES=/path/printed/above CHROMIUM=/usr/bin/chromium node puzzles.mjs`. Only the test runner reads the answer files. It submits an incorrect answer and two correct answers per puzzle, checks progress after refresh, requests a reveal and switches to Portuguese.
 
-* `compile` - compiles all sources with standard Scala compiler.
-* `compileStatics` - compiles all static resources of the frontend module, it depends on:
-  * `copyAssets` - copies all assets from `frontend/src/main/assets` to the target directory,
-  * `compileCss` - starts `CssRenderer` from the backend module and creates CSS files in the target directory,
-  * `fastOptJS` - compiles Scala sources to the JavaScript file.
-* `compileAndOptimizeStatics` - it's similar to `compileStatics`, but it depends on `fullOptJS`, so it creates minimized JS files.
-* `run` - starts main class of the backend module - it runs Jetty server and you can open your application on [http://127.0.0.1:8080](http://127.0.0.1:8080).
+## Release package
 
-The JVM launcher closes the server on user input, so you can tap Enter to stop it anytime.
+On Linux with Java 21, Node 24, sbt and tar, run `scripts/package` from the build root. In Cloud use `SBT=./cloud-sbt scripts/package`. This runs clean tests, links the optimized Scala.js client, prints dependency trees and creates `target/battleships.tar.gz`. Run `CHROMIUM=/usr/bin/chromium scripts/verify` to unpack and test this exact archive with an isolated puzzle directory on port 5183. Without CHROMIUM, install the matching browser first from web/ with `npx playwright install --with-deps chromium`.
 
-When you work on your frontend application, you can keep the server running in an SBT session. 
-At the same time you can run `sbt ~compileStatics` in another console and get a fresh frontend
-build on every source change. It will also render the CSS files every time.
+Extract the archive into a new release directory on a Java 21 host. Run its `./start` from a writable working directory. Try http://localhost:8080 locally. Set BATTLESHIPS_PORT to change the listener and BATTLESHIPS_ORIGIN to the exact public origin including scheme and any non-default port, without a trailing slash. For public access use an HTTPS reverse proxy forwarding the original Origin header, cookies and WebSocket upgrades on /ws. Restrict direct access to the listener. Set BATTLESHIPS_PUZZLES to a private persistent directory outside the release. Use one process because sessions and games are in memory.
 
-## The Starter Pack content 
+### Cutover and rollback
 
-When you open the app homepage in your browser, you should see a login page form. In the top-right corner 
-you can change the page language. Below you can type user credentials (e.g. `test` and `test`; 
-as described in the tooltip next to the "Username" field - credentials are defined in the `application.conf` file)
-and go to the chat window. 
-
-On the chat view you can type, send and read messages. You should try to open another browser window and 
-check that messages and connection counts refresh automatically. Server notifies authenticated clients
-about these events via [Server -> Client RPC](http://guide.udash.io/#/rpc/server-client) notification. 
-You receive a random set of permissions on every login, so sometimes you might not be able to 
-send or read messages.   
-
-The application consists of three modules: `shared`, `frontend` and `backend`. In every module you 
-can find another a README.md file describing its content. 
-
-Briefly:
-* `shared` - contains a global model and a login of the application, it also keeps CSS styles definition and RPC interfaces;
-* `backend` - holds the server-side logic, it uses [Jetty](https://www.eclipse.org/jetty/) as the servlets container;
-* `frontend` - keeps views and the client's application logic. 
-
-Each module contains tests based on [ScalaTest](http://www.scalatest.org/) and [ScalaMock](http://scalamock.org/).
-The `frontend` and `shared` modules use [scalajs-env-selenium](https://github.com/scala-js/scala-js-env-selenium) in order
-to run the tests compiled to JavaScript in a web browser. Take a look at `browserCapabilities` in `build.sbt` - 
-it configures the tests to run on Google Chrome in headless mode. 
-Just make sure you have [ChromeDriver](https://sites.google.com/a/chromium.org/chromedriver/) installed.  
-
-This configuration employs the [SBT Native Packager](https://github.com/sbt/sbt-native-packager) 
-in the `packager` module to provide easy deployment process. In this module you can find a customized 
-application's configuration. With `sbt packager/universal:packageBin` you can create a zip archive with 
-your application and nice starting scripts. Check the 
-[SBT Native Packager](https://github.com/sbt/sbt-native-packager) docs for more details. 
-
-## What's next?
-
-Take a look around the codebase. You can find more detailed READMEs inside each of the modules. 
-The code itself is also documented, so we hope you understand it without an issue.
-We recommend to start from the `shared` module. 
-
-You should also take a look at the [Udash Developers Guide](http://guide.udash.io/). 
-If you have any questions, you can ask for help on our [Gitter channel](https://gitter.im/UdashFramework/udash-core).
-
+CI verifies the archive without deploying. Before any release, retain the previous working archive and configuration, back up puzzle data and drain matches. Test the candidate on a separate port with a copy of the puzzles. Check /health, login and WebSocket connectivity through the proxy before switching traffic. To roll back, restore the previous process and origin configuration and switch traffic back. Restarting loses sessions, active matches and progress. Keep the prior puzzle backup for incompatible changes. The legacy source is preserved at Git revision 6a83b41. Historical build plugins may be unavailable, so keep a runnable artifact for rollback.

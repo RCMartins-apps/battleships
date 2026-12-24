@@ -4,9 +4,11 @@
 
 ## Current handoff
 
-**Next work is 8B.** Promote the verified package build and retire legacy modules and workflows.
+**Migration complete through 8B.** The root build is authoritative. Consult README.md for development, packaged verification and rollback. Any deployment is a separate operator decision.
 
-**Commands** — See [modern build](../../modern/README.md).
+**Commands** — See [root build](../../README.md).
+
+Entries through 8A use the historical modern/ paths. Since 8B run those commands from the repository root.
 
 ## Backlog and acceptance checks
 
@@ -29,7 +31,7 @@ Run in order unless a dependency is blocked. 1A can proceed independently of 0B.
 - [x] 7A Finish multiplayer. Test two isolated browser contexts through invite, rule changes, placement, requests, time adjustments, reconnection, completion and quit. Inspect each player's network payloads for leaks.
 - [x] 7B Restore puzzle generator, files, solutions and progress. Play a legacy fixture and a new puzzle. Verify repeated completion cannot inflate counts.
 - [x] 8A Fill every parity evidence cell. Run all three modes against production assets, review packaging, rollback, CI and deployment configuration.
-- [ ] 8B After parity, retire legacy modules, promote modern build, remove obsolete plugins, globals and dependencies. Verify clean build, tests, production startup, dependency reports and source imports free of Udash. Update README, cloud instructions and AGENTS.md.
+- [x] 8B After parity, retire legacy modules, promote modern build, remove obsolete plugins, globals and dependencies. Verify clean build, tests, production startup, dependency reports and source imports free of Udash. Update README, cloud instructions and AGENTS.md.
 
 ## Updating the handoff
 
@@ -50,3 +52,4 @@ Replace the current handoff after each increment. Keep a compact evidence entry 
 - **7A** Gateway and Table now run two-player matches with negotiated rules, private views and chat. From modern/ ran `./cloud-sbt test server/run` and `./cloud-sbt client/fastLinkJS` (8 JVM, 8 JS, 14 server tests passed). With Vite and server running, in modern/web exported CHROMIUM=/usr/bin/chromium and ran `node multiplayer.mjs`, `node smoke.mjs`, `node sessions.mjs`, `node phase5.mjs`, `node phase6.mjs` and `npm run build`. All passed. Two isolated Chromium contexts checked a timed 6×6 game, both recipients' WebSocket payloads, rule negotiation, edit consent, placement cancellation, chat, gifts, refresh, result, rematch and exit. Coverage is local and uses a single ship per player. Vite still warns about bundle size.
 - **7B** Implemented Puzzles, authenticated HTTP requests, session progress, PuzzleScreen and puzzle browser coverage. From modern/ ran `./cloud-sbt test server/run` with BATTLESHIPS_PUZZLES set to a temporary directory seeded with submarine.json, and `./cloud-sbt client/fastLinkJS`. Passed 8 JVM, 8 JS and 17 server tests. PuzzleSpec checks unique solutions, file reload, malformed input, concurrent retries, reveal and session isolation. From modern/web with Chromium and the same directory ran `node puzzles.mjs`. Fixed a duplicate load on session sync. Final run passed all 12 puzzles (legacy and 11 new three-ship boards across 6×6, 7×7 and 8×8), wrong answers, repeated submissions, refresh, reveal and Portuguese UI. Also passed `node smoke.mjs`, `node phase5.mjs`, `node multiplayer.mjs` and `npm run build`. Vite warns about the fast-linked chunk size. No historical puzzle collection was available beyond the fixture. The generator and session limits are documented in PLAN.md.
 - **8A** Verified the release before cutover. From modern/ ran `./cloud-sbt client/fullLinkJS`, `./cloud-sbt server/stageServer`, Vite build in web/, archived dist, lib and start, then ran `CHROMIUM=/usr/bin/chromium scripts/verify`. Six browser suites passed against the unpacked ZIO server on 5183, including desktop and touch bots, two-player privacy, legacy and generated puzzles. Verified private files and development JS return 404. Reviewed parity inventory, rollback and old SSH workflows. Replace obsolete Java 11 deployment jobs in 8B. No deployment.
+- **8B** Promoted the build, removed legacy modules, plugins and deployment workflows, updated Cloud instructions, AGENTS.md, README and CI. The tested pre-cutover checkpoint is `7cc6d6f`. From root ran `SBT=./cloud-sbt scripts/package` with Java 21 and Node 24, including clean tests (8 JVM, 8 JS, 17 server), fullLinkJS, both dependency trees, npm ci and Vite. Ran `./cloud-sbt client/fastLinkJS` separately. No Udash references in application sources, build definitions, lockfile, dependency trees or archive library names. Checked npm ls, script syntax and local documentation links. `CHROMIUM=/usr/bin/chromium scripts/verify` passed all six browser suites against the extracted archive including legacy fleets-0 import, desktop and touch (3 and 8 turns), multiplayer and 12 puzzles. Production JS is 392 kB gzipped with a Vite chunk warning. Verification was local. Hosted CI and live deployment were not tested.
