@@ -12,7 +12,9 @@ object Gateway:
   val ttl = 86400L
   case class Member(session: Session, until: Long, out: Option[Queue[Reply]] = None,
                     seen: Vector[Reply] = Vector.empty)
-  case class Room(players: Set[String], history: Vector[Message] = Vector.empty)
+  case class Running(keys: Vector[String], table: Table, scope: Scope.Closeable)
+  case class Room(players: Set[String], history: Vector[Message] = Vector.empty,
+                  running: Option[Running] = None)
   case class State(users: Map[String, Member] = Map.empty,
                    invites: Map[(String, String), Boolean] = Map.empty,
                    rooms: Map[String, Room] = Map.empty)
@@ -52,6 +54,7 @@ class Gateway(ref: Ref.Synchronized[Gateway.State]):
     val closed = s.rooms.filter(_._2.players(id))
     for
       _ <- ZIO.foreachDiscard(s.users.get(id).flatMap(_.out))(_.shutdown)
+      _ <- ZIO.foreachDiscard(closed.values.flatMap(_.running))(_.scope.close(Exit.unit))
       _ <- ZIO.foreachDiscard(closed) { case (game, room) =>
         ZIO.foreachDiscard(room.players - id)(other =>
           ZIO.foreachDiscard(s.users(other).out)(send(_, Reply(Event.Closed, game = Some(game)))))
@@ -89,7 +92,30 @@ class Gateway(ref: Ref.Synchronized[Gateway.State]):
       yield ()
     }
 
-  private def process(id: String, q: Queue[Reply], cmd: Command) = now.flatMap { t =>
+  private def snapshot(game: String, m: Match, i: Int) =
+    Reply(Event.Snapshot(m.rules, m.view(i)), game = Some(game), revision = Some(m.revision))
+
+  private def launch(game: String, keys: Vector[String], m: Match) =
+    def reply(i: Int, r: Reply) = ref.get.flatMap { s =>
+      ZIO.foreachDiscard(s.users.get(keys(i)).flatMap(_.out))(send(_,r))
+    }
+    def publish(next: Match) = ZIO.foreachDiscard(keys.indices)(i => reply(i,snapshot(game,next,i)))
+    for
+      scope <- Scope.make
+      table <- scope.extend(Table.start(m,publish,reply))
+      _ <- publish(m)
+    yield Running(keys,table,scope)
+
+  private def process(id: String, q: Queue[Reply], cmd: Command): UIO[Unit] =
+    val prepare = cmd.action match
+      case Action.Bot(rules) => find(id).flatMap {
+        case Some(u) => ZIO.attemptBlocking(Table.botGame(rules,u.name,UUID.randomUUID().getLeastSignificantBits)).orElseSucceed(None)
+        case None => ZIO.none
+      }
+      case _ => ZIO.none
+    prepare.flatMap(prepared => dispatch(id,q,cmd,prepared))
+
+  private def dispatch(id: String, q: Queue[Reply], cmd: Command, prepared: Option[Match]) = now.flatMap { t =>
     ref.updateZIO { s =>
       s.users.get(id).filter(u => u.until > t && u.out.contains(q)) match
         case None => q.shutdown.as(s)
@@ -108,6 +134,21 @@ class Gateway(ref: Ref.Synchronized[Gateway.State]):
           u.seen.find(_.request.contains(cmd.id)) match
             case Some(reply) => send(q, reply).as(s)
             case None => cmd.action match
+              case Action.Bot(_) if prepared.isDefined && !s.rooms.values.exists(_.players(id)) =>
+                val game = UUID.randomUUID().toString
+                launch(game,Vector(id),prepared.get).flatMap { running =>
+                  val r = Room(Set(id),running = Some(running))
+                  answer(s.copy(rooms = s.rooms.updated(game,r)),Event.Ack,Some(game))
+                }
+              case Action.Sync if s.rooms.values.exists(r => r.players(id) && r.running.isDefined) =>
+                val (game,r) = s.rooms.find((_,r) => r.players(id) && r.running.isDefined).get
+                val run = r.running.get
+                run.table.snapshot.flatMap(m => send(q,snapshot(game,m,run.keys.indexOf(id)))).as(s)
+              case Action.Quit if room.isDefined =>
+                val r = room.get
+                ZIO.foreachDiscard(r.running)(_.scope.close(Exit.unit)) *>
+                  ZIO.foreachDiscard(r.players)(key => notifyUser(key,Reply(Event.Closed,game=cmd.game))) *>
+                  answer(s.copy(rooms=s.rooms - cmd.game.get),Event.Ack)
               case Action.Invite(name, rematch) =>
                 lookup(name) match
                   case Some(k) if s.users(k).out.nonEmpty =>
@@ -132,6 +173,9 @@ class Gateway(ref: Ref.Synchronized[Gateway.State]):
                   ZIO.foreachDiscard(r.players)(k => notifyUser(k, Reply(Event.Chat(List(msg)), game = cmd.game))) *>
                     answer(s.copy(rooms = s.rooms.updated(cmd.game.get, updated)), Event.Ack)
                 }
+              case action if room.flatMap(_.running).isDefined =>
+                val run = room.get.running.get
+                run.table.submit(run.keys.indexOf(id),cmd).flatMap(ok => if ok then ZIO.succeed(s) else invalid)
               case _ => invalid
     }
   }

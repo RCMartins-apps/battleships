@@ -4,7 +4,7 @@
 
 ## Current handoff
 
-**Next work is 4B.** Integrate scoped queues, timers and BotHelper.
+**Next work is 5A.** Build the Laminar session shell and navigation.
 
 **Commands** — See [modern build](../../modern/README.md).
 
@@ -21,7 +21,7 @@ Run in order unless a dependency is blocked. 1A can proceed independently of 0B.
 - [x] 3A Add guest and named sessions, restoration, logout and authenticated sockets. Test expired sessions, duplicate names and unauthorized upgrades.
 - [x] 3B Implement registry, chat, event delivery and reconnection. Verify two clients, history, slow consumer handling and stale disconnect cleanup.
 - [x] 4A Extract pure game transitions. Verify placement cancellation, invalid turns, special attacks, bonus turns, marks, victory and quit.
-- [ ] 4B Add match queues, timers and bots. Test duplicate attacks, simultaneous timeout, independent games and resource cleanup. Finish a bot game through the protocol.
+- [x] 4B Add match queues, timers and bots. Test duplicate attacks, simultaneous timeout, independent games and resource cleanup. Finish a bot game through the protocol.
 - [ ] 5A Implement Laminar shell, routing, state, sessions, dialogs, chat and both languages. Verify refresh, logout and remounts.
 - [ ] 5B Recreate mode menus, rules and fleet presets. Verify saved presets and start a configurable bot game from the browser.
 - [ ] 6A Port canvas rendering and input. Test resizing, rotation, pointer selection, touch, marks, previews and cleanup.
@@ -43,3 +43,4 @@ Replace the current handoff after each increment. Keep a compact evidence entry 
 - **2A and 2B** From modern/ ran `./cloud-sbt test`. Eight tests passed on each target. DomainTest checks legacy puzzle decoding, rotations and placement. WireTest verifies identical JSON, malformed requests and the live view shape. Repeat privacy checks against real per-player projections in 7A.
 - **3A and 3B** From modern/ ran `./cloud-sbt server/test server/run` (3 GatewaySpec tests passed). From web/ ran `CHROMIUM=/usr/bin/chromium node sessions.mjs` with Vite. Three contexts verified HTTP sessions, unauthorized sockets, invitations, private chat, deduplication, replacement connections and logout. Chat rooms start on acceptance. Match start and client retry logic remain for later phases.
 - **4A** From modern/ ran `./cloud-sbt server/test`. Seven server tests passed including MatchSpec placement, invalid turn, hit, bonus radar, clock boundaries and win scenarios. BotHelper compiles with its original algorithms.
+- **4B** From modern/ ran `./cloud-sbt server/test` (10 passed). TableSpec covers clock races, stale requests, bot decisions, isolation and cleanup. Ran `server/run` and the sessions.mjs command with Vite. Completed a 1×1 bot game through the socket including placement, fire, victory and quit. Limits in Match.validRules are provisional. Larger games and multiplayer still need browser checks.
