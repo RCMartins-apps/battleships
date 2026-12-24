@@ -11,7 +11,7 @@ import zio.json.*
 object Gateway:
   val ttl = 86400L
   case class Member(session: Session, until: Long, out: Option[Queue[Reply]] = None,
-                    seen: Vector[Reply] = Vector.empty)
+                    seen: Vector[Reply] = Vector.empty, puzzles: Puzzles.Progress = Puzzles.Progress())
   case class Running(keys: Vector[String], table: Table, scope: Scope.Closeable)
   case class Room(players: Set[String], history: Vector[Message] = Vector.empty,
                   running: Option[Running] = None)
@@ -26,6 +26,15 @@ class Gateway(ref: Ref.Synchronized[Gateway.State]):
   private def now = Clock.currentTime(TimeUnit.SECONDS)
 
   def find(key: String) = now.flatMap(t => ref.get.map(_.users.get(key).filter(_.until > t).map(_.session)))
+
+  def puzzle(key: String, catalog: Puzzles, request: PuzzleRequest) =
+    now.flatMap(t => ref.modify { s =>
+      s.users.get(key).filter(_.until > t).flatMap { user =>
+        catalog.respond(user.puzzles,request).map { (progress,page) =>
+          Some(page) -> s.copy(users = s.users.updated(key,user.copy(puzzles = progress)))
+        }
+      }.getOrElse(None -> s)
+    })
 
   def create(name: Option[String], existing: String): IO[Failure, (String, Session)] =
     for

@@ -14,7 +14,7 @@ Use the exact browser origin http://localhost:5173 in development. Set BATTLESHI
 
 With the server and Vite running, run `CHROMIUM=/usr/bin/chromium node phase5.mjs` in web/. This opens two isolated Chromium contexts and exercises the UI through both languages, session restoration, invitation and private chat, saved setup, match creation, room exit and guest login. The test stops at the fleet placement screen.
 
-Choose a session name or play as a guest. Language and named rule presets persist in local storage on this browser. Saving an existing name replaces that preset. On first use the editor also looks for legacy fleets-N cookies. Session credentials stay in an HttpOnly cookie. The three menu routes use #bots, #players and #puzzles. Puzzle mode is still pending.
+Choose a session name or play as a guest. Language and named rule presets persist in local storage on this browser. Saving an existing name replaces that preset. On first use the editor also looks for legacy fleets-N cookies. Session credentials stay in an HttpOnly cookie. The three menu routes use #bots, #players and #puzzles.
 
 ## Playing a bot match
 
@@ -31,3 +31,22 @@ Open Multiplayer and invite a connected player by name. After acceptance either 
 You can cancel placement until the other fleet is ready. Reopening rules during placement requires the other player's consent and resets both fleets. In timed matches you can give your opponent 30 seconds. Chat stays available throughout the match. Refreshing restores confirmed placements and chat. Accepting a rematch resets the boards and switches who starts.
 
 Run `CHROMIUM=/usr/bin/chromium node multiplayer.mjs` in web/ with the server and Vite running. This exercises a complete match and checks the WebSocket messages received by both browsers.
+
+## Playing puzzles
+
+Choose Puzzles and mark every ship cell. Dots are confirmed water. Ships may rotate and must stay separated, including diagonally. Tap an unconfirmed cell to cycle through ship, water and blank. For imported games with turn history, each group of hints applies to the whole salvo. Check answer compares the full set of ship cells on the server. Reveal shows the answer and prevents future credit for that puzzle in this session. Next puzzle prefers unsolved, unrevealed puzzles.
+
+Progress counts unique puzzle IDs for the current session. Refreshing keeps that count and draws a puzzle again. Draft marks are local to the screen. Logging out, session expiry or restarting the server clears progress.
+
+The server reads version 1.0 CorrectShipBoardMarks JSON files from `puzzles/` relative to the working directory. Set `BATTLESHIPS_PUZZLES` to an absolute path to reuse an existing collection. The filename stem is the ID. Keep this directory private and writable, outside the web root. At startup the server skips invalid files and adds generated puzzles until there are at least 12. Generated files persist across restarts. The new generator uses 6×6 to 8×8 boards with three random small ships and removes water clues while preserving a unique solution.
+
+For the browser test, use a temporary collection. From modern/ run
+
+```sh
+export BATTLESHIPS_PUZZLES="$(mktemp -d)"
+cp ../docs/migration/fixtures/submarine.json "$BATTLESHIPS_PUZZLES/"
+echo "$BATTLESHIPS_PUZZLES"
+./cloud-sbt test client/fastLinkJS server/run
+```
+
+With Vite running, in another shell from modern/web run `BATTLESHIPS_PUZZLES=/path/printed/above CHROMIUM=/usr/bin/chromium node puzzles.mjs`. Only the test runner reads the answer files. It submits an incorrect answer and two correct answers per puzzle, checks progress after refresh, requests a reveal and switches to Portuguese.

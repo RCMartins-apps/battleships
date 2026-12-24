@@ -14,7 +14,21 @@ object Main extends ZIOAppDefault:
     val secure = if origin.startsWith("https://") then "; Secure" else ""
     s"battle=$id; Path=/; Max-Age=$ttl; HttpOnly; SameSite=Strict$secure"
 
-  def routes(hub: Gateway) = Routes(
+  def routes(hub: Gateway, catalog: Puzzles) = Routes(
+    Method.POST / "api" / "puzzles" -> handler { (req: Request) =>
+      if !allowed(req) then ZIO.succeed(Response.status(Status.Forbidden))
+      else hub.find(token(req)).flatMap {
+        case None => ZIO.succeed(Response.status(Status.Unauthorized))
+        case Some(_) => req.body.asString.orDie.flatMap { raw =>
+          raw.fromJson[PuzzleRequest] match
+            case Left(_) => ZIO.succeed(Response.status(Status.BadRequest))
+            case Right(action) => hub.puzzle(token(req),catalog,action).map {
+              case None => Response.status(Status.NotFound)
+              case Some(page) => Response.json(page.toJson).addHeader("Cache-Control", "no-store")
+            }
+        }
+      }
+    },
     Method.GET / "health" -> handler(Response.json(Health("ready").toJson)),
     Method.POST / "api" / "session" -> handler { (req: Request) =>
       if !allowed(req) then ZIO.succeed(Response.status(Status.Forbidden))
@@ -47,7 +61,9 @@ object Main extends ZIOAppDefault:
   )
 
   def run = for
+    catalog <- ZIO.attemptBlocking(Puzzles.load(java.nio.file.Path.of(
+      sys.env.getOrElse("BATTLESHIPS_PUZZLES","puzzles"))))
     hub <- Gateway.make
     _ <- hub.expire.repeat(Schedule.spaced(1.minute)).forkScoped
-    _ <- Server.serve(routes(hub)).provide(Server.default)
+    _ <- Server.serve(routes(hub,catalog)).provide(Server.default)
   yield ()

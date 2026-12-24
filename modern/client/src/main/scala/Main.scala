@@ -61,7 +61,7 @@ class App:
             button("×",aria.label := t("Dismiss","Fechar"),onClick --> (_ => conn.notice.set(""))))),
         child <-- conn.user.signal.map {
           case None => login(t)
-          case Some(_) => div(child <-- conn.room.signal.map {
+          case Some(_) => div(child <-- conn.room.signal.distinct.map {
             case None => menu(t)
             case Some(r) => r.setup match
               case Some((rules,view)) => game.panel(t,r,rules,view,() => confirm.set(true))
@@ -127,8 +127,7 @@ class App:
           form(onSubmit.preventDefault --> (_ => conn.send(Action.Invite(peer.ref.value.trim,false))),
             label(t("Opponent","Adversário"),peer),
             button(cls := "primary",disabled <-- conn.online.signal.map(!_),t("Send invitation","Enviar convite"))))
-        case "puzzles" => div(cls := "card narrow",h2(t("Puzzles","Desafios")),
-          p(t("Puzzle games are not available yet.","Os desafios ainda não estão disponíveis.")))
+        case "puzzles" => PuzzleScreen(t)
         case _ => editor.panel(t)
       })
 

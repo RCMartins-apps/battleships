@@ -122,3 +122,4 @@ summary{color:var(--sea);margin-top:18px}
 .chat{margin-top:22px}
 .chat .messages{height:170px}
 .matchhead .row{flex-wrap:wrap}
+.puzzle .spread,.puzzle p,.puzzle .fleet{margin:14px 0}.puzzle .row{flex-wrap:wrap}

@@ -68,3 +68,12 @@ enum Event derives JsonCodec:
 
 case class Reply(event: Event, request: Option[String] = None, game: Option[String] = None,
                  revision: Option[Long] = None, version: Int = 1) derives JsonCodec
+
+@jsonDiscriminator("type")
+enum PuzzleRequest derives JsonCodec:
+  case Next(previous: Option[String])
+  case Check(id: String, ships: List[Coordinate])
+  case Reveal(id: String)
+
+case class PuzzlePage(id: String, clues: PlayerPuzzle, solved: Int, total: Int,
+  completed: Boolean, correct: Option[Boolean], solution: Option[List[Coordinate]]) derives JsonCodec

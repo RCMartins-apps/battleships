@@ -46,3 +46,9 @@ Keep Canvas 2D. Extract layout, coordinate mapping, ship and attack drawing, boa
 ## Cutover
 
 Use the [tracker](PROGRESS.md) as the release checklist. Run packaged browser journeys, review protocol privacy and compare all legacy workflows before retiring old modules. Preserve a known working release reference for rollback. Validate packaging and CI without deploying to production. Keep deployment credentials outside the build and separate deployment jobs from tests.
+
+## Puzzle generation and scoring (7B)
+
+Keep version 1.0 CorrectShipBoardMarks files and their filename IDs. Generate a small collection on startup with three small ships on 6–8 cell square boards. Use a legal placement search to remove redundant water clues and guarantee unique occupied cells. This replaces the legacy bot simulation for new clues. Imported puzzles retain their original salvo history. WinInXTurns had no implemented legacy generator and remains unsupported.
+
+The authenticated puzzle endpoint accepts Next, Check and Reveal. Credit an exact answer once per session and puzzle ID. Revealing an unsolved answer makes that puzzle ineligible for credit in that session. Once the collection is exhausted, allow replay. The collection survives restarts on a persistent filesystem. Keep it outside public assets.

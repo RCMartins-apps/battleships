@@ -43,7 +43,7 @@ These are source method names, grouped by function. Record replacement test path
 | Requests | sendPlayerRequest, sendPlayerRequestAnswer (both directions) | [Multiplayer](../../modern/web/multiplayer.mjs) covers accepting and declining edits and accepting a rematch. |
 | Updates | gameStateUpdate, gameModeUpdate, newUserErrorMessage, quitCurrentGame, sendQuitGame | [Multiplayer](../../modern/web/multiplayer.mjs) checks private snapshots, reconnect, results and quit. [Bot UI](../../modern/web/phase6.mjs) checks bot matches. |
 | Chat | sendMsg, getAllMessages, newMessage | Private rooms and history in [UI](../../modern/web/phase5.mjs) and [protocol tests](../../modern/web/sessions.mjs) |
-| Puzzles | getRandomPuzzle, getPuzzleSolution, setPuzzleSolved, getPuzzlesSolvedCount | — |
+| Puzzles | getRandomPuzzle, getPuzzleSolution, setPuzzleSolved, getPuzzlesSolvedCount | [PuzzleSpec](../../modern/server/src/test/scala/PuzzleSpec.scala) covers generation, files, session isolation and concurrent submissions. [Puzzle UI](../../modern/web/puzzles.mjs) plays legacy and new boards, checks counts and reveals. |
 
 ## Validation sources
 
