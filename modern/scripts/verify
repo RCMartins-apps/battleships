@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+run=$(mktemp -d)
+trap 'if [[ -n ${pid:-} ]]; then kill "$pid" || true; wait "$pid" || true; fi; rm -rf "$run"' EXIT
+tar -xzf target/battleships.tar.gz -C "$run"
+export BATTLESHIPS_PUZZLES="$run/puzzles"
+mkdir "$BATTLESHIPS_PUZZLES"
+cp ../docs/migration/fixtures/submarine.json "$BATTLESHIPS_PUZZLES/"
+export BATTLESHIPS_PORT=5183 BATTLESHIPS_ORIGIN=http://localhost:5183
+"$run/start" &
+pid=$!
+for i in {1..60}; do
+  kill -0 "$pid"
+  if curl -fs "$BATTLESHIPS_ORIGIN/health" >/dev/null; then break; fi
+  sleep 1
+done
+kill -0 "$pid"
+curl -fs "$BATTLESHIPS_ORIGIN/" | grep -q '/assets/index-'
+for path in puzzles/submarine.json assets/submarine.json generated/main.js; do
+  test "$(curl -s -o /dev/null -w '%{http_code}' "$BATTLESHIPS_ORIGIN/$path")" = 404
+done
+cd web
+for test in smoke sessions phase5 phase6 multiplayer puzzles; do
+  node "$test.mjs"
+done

@@ -30,6 +30,18 @@ lazy val client = project.enablePlugins(ScalaJSPlugin).dependsOn(sharedJS).setti
   libraryDependencies += "com.raquo" %%% "laminar" % "17.2.1",
   scalaJSUseMainModuleInitializer := true,
   scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.ESModule)),
+  Compile / fullLinkJS / scalaJSLinkerOutputDirectory := file("web/generated").getCanonicalFile,
   Compile / fastLinkJS / scalaJSLinkerOutputDirectory := file("web/generated").getCanonicalFile
 )
 lazy val root = project.in(file(".")).aggregate(sharedJVM, sharedJS, server, client)
+
+lazy val stageServer = taskKey[File]("Stage server and runtime jars")
+server / stageServer := {
+  val jars = (server / Runtime / fullClasspathAsJars).value.files
+  val out = (server / target).value / "stage" / "lib"
+  require(jars.forall(_.isFile) && jars.map(_.getName).distinct.size == jars.size)
+  IO.delete(out)
+  IO.createDirectory(out)
+  jars.foreach(jar => IO.copyFile(jar, out / jar.getName))
+  out
+}

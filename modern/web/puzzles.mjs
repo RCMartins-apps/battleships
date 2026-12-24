@@ -22,9 +22,9 @@ async function reply(action, reveal=false) {
   return data
 }
 try {
-  await page.goto('http://localhost:5173/')
-  assert.equal((await page.request.post('http://localhost:5173/api/puzzles',{
-    headers:{Origin:'http://localhost:5173'},data:{type:'Next'}
+  await page.goto((process.env.BATTLESHIPS_ORIGIN ?? 'http://localhost:5173') + '/')
+  assert.equal((await page.request.post((process.env.BATTLESHIPS_ORIGIN ?? 'http://localhost:5173') + '/api/puzzles',{
+    headers:{Origin:process.env.BATTLESHIPS_ORIGIN ?? 'http://localhost:5173'},data:{type:'Next'}
   })).status(),401)
   await click('Play as guest')
   await page.getByText('Connected',{exact:true}).waitFor()

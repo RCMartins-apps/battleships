@@ -14,7 +14,11 @@ object Main extends ZIOAppDefault:
     val secure = if origin.startsWith("https://") then "; Secure" else ""
     s"battle=$id; Path=/; Max-Age=$ttl; HttpOnly; SameSite=Strict$secure"
 
-  def routes(hub: Gateway, catalog: Puzzles) = Routes(
+  def routes(hub: Gateway, catalog: Puzzles, assets: Map[String,Response]) = Routes(
+    Method.GET / Root -> handler(assets.getOrElse("index.html",Response.status(Status.NotFound))),
+    Method.GET / "assets" / string("name") -> handler { (name: String, _: Request) =>
+      assets.getOrElse(name,Response.status(Status.NotFound))
+    },
     Method.POST / "api" / "puzzles" -> handler { (req: Request) =>
       if !allowed(req) then ZIO.succeed(Response.status(Status.Forbidden))
       else hub.find(token(req)).flatMap {
@@ -61,9 +65,11 @@ object Main extends ZIOAppDefault:
   )
 
   def run = for
+    assets <- Assets.load
+    port <- ZIO.attempt(sys.env.getOrElse("BATTLESHIPS_PORT","8080").toInt)
     catalog <- ZIO.attemptBlocking(Puzzles.load(java.nio.file.Path.of(
       sys.env.getOrElse("BATTLESHIPS_PUZZLES","puzzles"))))
     hub <- Gateway.make
     _ <- hub.expire.repeat(Schedule.spaced(1.minute)).forkScoped
-    _ <- Server.serve(routes(hub,catalog)).provide(Server.default)
+    _ <- Server.serve(routes(hub,catalog,assets)).provide(Server.defaultWithPort(port))
   yield ()

@@ -50,3 +50,13 @@ echo "$BATTLESHIPS_PUZZLES"
 ```
 
 With Vite running, in another shell from modern/web run `BATTLESHIPS_PUZZLES=/path/printed/above CHROMIUM=/usr/bin/chromium node puzzles.mjs`. Only the test runner reads the answer files. It submits an incorrect answer and two correct answers per puzzle, checks progress after refresh, requests a reveal and switches to Portuguese.
+
+## Release package
+
+On Linux with Java 21, Node 24, sbt and tar, run `scripts/package` from the build root. In Cloud use `SBT=./cloud-sbt scripts/package`. This runs clean tests, links the optimized Scala.js client, prints dependency trees and creates `target/battleships.tar.gz`. Run `CHROMIUM=/usr/bin/chromium scripts/verify` to unpack and test this exact archive with an isolated puzzle directory on port 5183. Without CHROMIUM, install the matching browser first from web/ with `npx playwright install --with-deps chromium`.
+
+Extract the archive into a new release directory on a Java 21 host. Run its `./start` from a writable working directory. Try http://localhost:8080 locally. Set BATTLESHIPS_PORT to change the listener and BATTLESHIPS_ORIGIN to the exact public origin including scheme and any non-default port, without a trailing slash. For public access use an HTTPS reverse proxy forwarding the original Origin header, cookies and WebSocket upgrades on /ws. Restrict direct access to the listener. Set BATTLESHIPS_PUZZLES to a private persistent directory outside the release. Use one process because sessions and games are in memory.
+
+### Cutover and rollback
+
+CI verifies the archive without deploying. Before any release, retain the previous working archive and configuration, back up puzzle data and drain matches. Test the candidate on a separate port with a copy of the puzzles. Check /health, login and WebSocket connectivity through the proxy before switching traffic. To roll back, restore the previous process and origin configuration and switch traffic back. Restarting loses sessions, active matches and progress. Keep the prior puzzle backup for incompatible changes. The legacy source is preserved at Git revision 6a83b41. Historical build plugins may be unavailable, so keep a runnable artifact for rollback.

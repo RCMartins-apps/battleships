@@ -59,7 +59,7 @@ async function play(mobile) {
     await see('New game')
   }
   try {
-    await page.goto('http://localhost:5173/')
+    await page.goto((process.env.BATTLESHIPS_ORIGIN ?? 'http://localhost:5173') + '/')
     await click('Play as guest')
     await see('Connected')
     await click('Start bot game')

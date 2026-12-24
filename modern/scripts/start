@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -eu
+root=$(cd "$(dirname "$0")" && pwd)
+export BATTLESHIPS_WEB="$root/dist"
+export BATTLESHIPS_PORT=${BATTLESHIPS_PORT:-8080}
+export BATTLESHIPS_ORIGIN=${BATTLESHIPS_ORIGIN:-http://localhost:$BATTLESHIPS_PORT}
+exec java -cp "$root/lib/*" pt.rmartins.battleships.server.Main

@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM})
-const site = 'http://localhost:5173/'
+const site = (process.env.BATTLESHIPS_ORIGIN ?? 'http://localhost:5173') + '/'
 const errors = []
 const button = (page, name) => page.getByRole('button',{name,exact:true})
 const click = (p,name) => button(p,name).click()

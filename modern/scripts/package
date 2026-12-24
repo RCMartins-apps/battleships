@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+"${SBT:-sbt}" clean test server/stageServer client/fullLinkJS server/dependencyTree client/dependencyTree
+(cd web && npm ci && npm run build)
+tar -czf target/battleships.tar.gz -C "$PWD/server/target/stage" lib -C "$PWD/web" dist -C "$PWD/scripts" start

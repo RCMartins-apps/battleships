@@ -24,7 +24,7 @@ async function open(name,width) {
     if (reply.event.type === 'Failed') errors.push(reply.event.reason)
     frames.get(page).push(reply)
   }))
-  await page.goto('http://localhost:5173/')
+  await page.goto((process.env.BATTLESHIPS_ORIGIN ?? 'http://localhost:5173') + '/')
   await page.getByPlaceholder('Player name').fill(name)
   await click(page,'Play')
   await see(page,'Connected')

@@ -35,7 +35,7 @@ These are source method names, grouped by function. Record replacement test path
 
 | Group | Calls and notifications | Evidence |
 | --- | --- | --- |
-| Service access | auth, secure, game, chat, translations | — |
+| Service access | auth, secure, game, chat, translations | [HTTP and socket checks](../../modern/web/sessions.mjs) cover authentication, protected rooms and chat. [Bilingual UI](../../modern/web/phase5.mjs) checks local translations. |
 | Session | loginUsername, loginToken, logout (both auth and secure game paths) | HTTP cookie restoration replaces loginToken in [UI](../../modern/web/phase5.mjs) and [protocol tests](../../modern/web/sessions.mjs) |
 | Lobby | startGameWithBots, invitePlayer, sendPlayerInviteAnswer, sendInviteRequest, sendInviteResponse, startPreGameWithPlayer | [Invites](../../modern/web/phase5.mjs) and [two-player setup](../../modern/web/multiplayer.mjs) |
 | Rules | confirmRules, cancelRules, sendRulesPatch, sendPreGameState, sendPreGameConfirmState, sendPreGameRulesPatch | [MultiplayerSpec](../../modern/server/src/test/scala/MultiplayerSpec.scala) and browser negotiation cover proposals, withdrawal and mutual confirmation. |
