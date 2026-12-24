@@ -4,9 +4,7 @@
 
 ## Current handoff
 
-**Next work is 0B.** Start with GameServiceTest, Rules and PuzzlesUtils. Capture one deterministic bot-game scenario and one legacy puzzle JSON example with expected results, then proceed to 1A. Use the existing checkout and the pinned redesign as a reference. No modern application modules exist yet.
-
-**Evidence for 0A** — Compared the two pinned revisions using git diff and git grep. The method inventory in REFERENCE.md covers the shared RPC declarations by name. This is source evidence only. Legacy plugin resolution previously failed before tests ran. It does not block 0B or 1A.
+**Next work is 1A.** Create modern/project/build.properties and modern/build.sbt with Java 21 and Scala 3 LTS. Use a launcher that does not force Java 11. Verify shared tests on JVM and JS, compile the ZIO server and Laminar client, then add CI. Keep production deployment manual.
 
 **Commands** — Run the inspection commands in REFERENCE.md from the repository root. Add exact modern setup, development, test and production commands here as each is verified. Record working directory, runtime versions and expected readiness signal.
 
@@ -15,7 +13,7 @@
 Run in order unless a dependency is blocked. 1A can proceed independently of 0B. Each checkbox needs evidence in this file or the linked inventory. If splitting an item, keep its original ID and acceptance criteria.
 
 - [x] 0A Pin both baselines, map legacy services and inventory RPC names.
-- [ ] 0B Record fixtures and expected behaviour for bot turns, invalid moves, invite acceptance, timer expiry and puzzle decoding. Distinguish source-derived expectations from observed results.
+- [x] 0B Record fixtures and expected behaviour for bot turns, invalid moves, invite acceptance, timer expiry and puzzle decoding. Distinguish source-derived expectations from observed results.
 - [ ] 1A Create isolated modern sbt build and CI compile job. Show shared JVM and JS tests actually run and both server and Laminar client compile under Java 21.
 - [ ] 1B Add Vite, pinned JS tooling and health route. Prove a browser displays the response from ZIO HTTP through the dev proxy. Document clean startup and hot reload.
 - [ ] 2A Port board, ships, rules, turns, bonuses and puzzle models. Run both targets against placement, rotation, collision, boundary and puzzle fixtures.
@@ -38,3 +36,6 @@ Run in order unless a dependency is blocked. 1A can proceed independently of 0B.
 Replace the current handoff after each increment. Keep a compact evidence entry per completed ID below, moving earlier evidence here when replacing the handoff. Include exact commands, results, test paths and any unverified assumptions. For blocked items record the failure, attempted fixes and what changes the outcome. Set the next action to a specific file and expected result. When 8B passes, record final verification and close the migration.
 
 ## Completed work log
+
+- **0A** Compared the pinned revisions with git diff and git grep. The [reference](REFERENCE.md) covers 39 unique RPC method names. Full legacy startup was blocked by plugin resolution.
+- **0B** [Fixture guide](fixtures/README.md) covers six bot-game steps, six invite steps and four clock boundaries. Source-derived only. Checked JSON consistency and shell syntax. From the repository root, `SBT=/workspace/.scala-tools/sbt bash docs/migration/fixtures/check-puzzle.sh` compiled the isolated legacy model on Java 11 and passed fixture decoding, round-trip and malformed-object rejection. Full service tests remain unrun.

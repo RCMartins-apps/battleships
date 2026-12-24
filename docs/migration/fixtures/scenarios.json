@@ -1,0 +1,44 @@
+{
+  "source": "2f0017ea964e76beddd5dd779946c1acd61a472a",
+  "evidence": "source-derived",
+  "rules": {
+    "boardSize": [6, 6],
+    "fleet": ["Submarine"],
+    "defaultTurnAttacks": ["Simple"],
+    "gameBonuses": [],
+    "timeLimit": "WithoutRuleTimeLimit"
+  },
+  "botGame": {
+    "initial": {"active": "Ada", "ships": {"Ada": [0, 0], "Bot": [5, 5]}},
+    "steps": [
+      {"actor": "Bot", "turn": 1, "target": [0, 0], "expect": {"reject": "Invalid request!"}},
+      {"actor": "Ada", "turn": 1, "target": [1, 1], "expect": {"hint": "Water", "active": "Bot"}},
+      {"actor": "Bot", "turn": 1, "target": [2, 2], "expect": {"hint": "Water", "active": "Ada"}},
+      {"actor": "Ada", "turn": 1, "target": [5, 5], "expect": {"reject": "Invalid request!"}},
+      {"actor": "Ada", "turn": 2, "target": [1, 1], "expect": {"reject": "Invalid request!"}},
+      {"actor": "Ada", "turn": 2, "target": [5, 5], "expect": {"hint": "ShipHit", "destroyed": true, "shipsLeft": 0, "winner": "Ada"}}
+    ]
+  },
+  "invitation": {
+    "connected": ["Ada", "Ben"],
+    "steps": [
+      {"call": "invitePlayer", "args": ["Ada", "Ada", "Play"], "expect": {"recipient": "Ada", "error": "InviteItself"}},
+      {"call": "invitePlayer", "args": ["Ada", "Ben", "Play"], "expect": {"recipient": "Ben", "requestFrom": "Ada"}},
+      {"call": "startPreGameWithPlayer", "args": ["Ada", "Ben"], "expect": {"reject": "Invalid request!"}},
+      {"call": "playerInviteAnswer", "args": ["Ben", "Ada", true, "Play"], "expect": {"recipient": "Ada", "acceptedBy": "Ben"}},
+      {"call": "startPreGameWithPlayer", "args": ["Ada", "Ben"], "expect": {"preGameRecipients": ["Ada", "Ben"], "acceptanceConsumed": true}},
+      {"call": "startPreGameWithPlayer", "args": ["Ada", "Ben"], "expect": {"reject": "Invalid request!"}}
+    ]
+  },
+  "clock": {
+    "active": "Ada",
+    "opponent": "Ben",
+    "initial": {"totalNanos": 3000000000, "turnNanos": 1000000000},
+    "cases": [
+      {"elapsedNanos": 1000000000, "expect": {"totalNanos": 3000000000, "turnNanos": 0, "winner": null}},
+      {"elapsedNanos": 3999999999, "expect": {"totalNanos": 1, "turnNanos": 0, "winner": null}},
+      {"elapsedNanos": 4000000000, "expect": {"totalNanos": 0, "turnNanos": 0, "winner": "Ben"}},
+      {"elapsedNanos": 5000000000, "expect": {"totalNanos": 0, "turnNanos": 0, "winner": "Ben"}}
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+    "puzzleVersion": 1.0,
+    "playerPuzzle": {
+        "boardSize": {
+            "x": 1,
+            "y": 1
+        },
+        "gameFleet": {
+            "shipCounterList": [
+                [
+                    {
+                        "id": 0
+                    },
+                    [
+                        1,
+                        0
+                    ]
+                ]
+            ]
+        },
+        "initialBoardMarks": [
+            [
+                [
+                    null,
+                    {
+                        "Empty": {}
+                    }
+                ]
+            ]
+        ],
+        "turnPlayHistory": [],
+        "puzzleObjective": {
+            "CorrectShipBoardMarks": {}
+        }
+    },
+    "puzzleSolution": {
+        "CorrectShipBoardMarksSolution": {
+            "board": {
+                "boardSize": {
+                    "x": 1,
+                    "y": 1
+                },
+                "ships": [
+                    {
+                        "ship": {
+                            "shipId": {
+                                "id": 0
+                            },
+                            "pieces": [
+                                {
+                                    "x": 0,
+                                    "y": 0
+                                }
+                            ],
+                            "rotation": 0
+                        },
+                        "position": {
+                            "x": 0,
+                            "y": 0
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}
