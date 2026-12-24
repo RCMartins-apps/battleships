@@ -20,7 +20,11 @@ lazy val sharedSettings = Seq(
 lazy val sharedJVM = project.settings(sharedSettings)
 lazy val sharedJS = project.enablePlugins(ScalaJSPlugin).settings(sharedSettings)
 lazy val server = project.dependsOn(sharedJVM).settings(
-  libraryDependencies += "dev.zio" %% "zio-http" % "3.5.1"
+  libraryDependencies ++= Seq(
+    "dev.zio" %% "zio-http" % "3.5.1",
+    "dev.zio" %% "zio-test-sbt" % "2.1.21" % Test
+  ),
+  testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework")
 )
 lazy val client = project.enablePlugins(ScalaJSPlugin).dependsOn(sharedJS).settings(
   libraryDependencies += "com.raquo" %%% "laminar" % "17.2.1",

@@ -1,12 +1,53 @@
 package pt.rmartins.battleships.server
 
 import pt.rmartins.battleships.Health
+import pt.rmartins.battleships.protocol.*
 import zio.*
 import zio.http.*
 import zio.json.*
 
 object Main extends ZIOAppDefault:
-  val routes = Routes(
-    Method.GET / "health" -> handler(Response.json(Health("ready").toJson))
+  private val origin = sys.env.getOrElse("BATTLESHIPS_ORIGIN", "http://localhost:5173")
+  private def token(req: Request) = req.cookie("battle").fold("")(_.content)
+  private def allowed(req: Request) = req.rawHeader("Origin").contains(origin)
+  private def cookie(id: String, ttl: Long) =
+    val secure = if origin.startsWith("https://") then "; Secure" else ""
+    s"battle=$id; Path=/; Max-Age=$ttl; HttpOnly; SameSite=Strict$secure"
+
+  def routes(hub: Gateway) = Routes(
+    Method.GET / "health" -> handler(Response.json(Health("ready").toJson)),
+    Method.POST / "api" / "session" -> handler { (req: Request) =>
+      if !allowed(req) then ZIO.succeed(Response.status(Status.Forbidden))
+      else req.body.asString.orDie.flatMap { raw =>
+        raw.fromJson[Login] match
+          case Left(_) => ZIO.succeed(Response.status(Status.BadRequest))
+          case Right(login) =>
+            hub.create(login.name, token(req)).fold(
+              err => Response.json(err.toJson).status(Status.BadRequest),
+              (key, session) => Response.json(session.toJson).addHeader("Set-Cookie", cookie(key, Gateway.ttl))
+            )
+      }
+    },
+    Method.GET / "api" / "session" -> handler { (req: Request) =>
+      hub.find(token(req)).map(_.fold(Response.status(Status.Unauthorized))(
+        session => Response.json(session.toJson).addHeader("Cache-Control", "no-store")))
+    },
+    Method.DELETE / "api" / "session" -> handler { (req: Request) =>
+      if !allowed(req) then ZIO.succeed(Response.status(Status.Forbidden))
+      else hub.remove(token(req)).as(Response.status(Status.NoContent).addHeader("Set-Cookie", cookie("", 0)))
+    },
+    Method.GET / "ws" -> handler { (req: Request) =>
+      val id = token(req)
+      if !allowed(req) then ZIO.succeed(Response.status(Status.Forbidden))
+      else hub.find(id).flatMap {
+        case None => ZIO.succeed(Response.status(Status.Unauthorized))
+        case Some(_) => Handler.webSocket[Any](channel => hub.connect(id, channel)).toResponse
+      }
+    }
   )
-  def run = Server.serve(routes).provide(Server.default)
+
+  def run = for
+    hub <- Gateway.make
+    _ <- hub.expire.repeat(Schedule.spaced(1.minute)).forkScoped
+    _ <- Server.serve(routes(hub)).provide(Server.default)
+  yield ()

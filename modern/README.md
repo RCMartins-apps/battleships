@@ -7,3 +7,5 @@ From modern/ use Java 21, sbt and Node 24. Cloud checkouts with /workspace/.scal
 3. In web/ run `npm ci` and `npm run dev`. Vite on port 5173 proxies /health, /api and /ws. Expect “Server ready”.
 4. For Scala.js edits run `sbt '~client/fastLinkJS'` in modern/ in a separate terminal. Vite reloads generated modules. Restart server/run after server changes.
 5. In web/ run `CHROMIUM=/usr/bin/chromium npm test` with both services running. Alternatively install Playwright Chromium with `npx playwright install chromium` and run `npm test`. Run `npm run build` for a Vite bundle in dist/ using the current linked client. Release optimization is pending.
+
+Use the exact browser origin http://localhost:5173 in development. Set BATTLESHIPS_ORIGIN for another origin. HTTPS enables Secure cookies. Session tokens, names, chat and rooms are memory-only and reset on process restart. Sessions expire after 24 hours. Run `CHROMIUM=/usr/bin/chromium node sessions.mjs` in web/ against a fresh server to test three isolated contexts.

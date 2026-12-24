@@ -4,7 +4,7 @@
 
 ## Current handoff
 
-**Next work is 3A.** Implement guest and named sessions and validate socket upgrades.
+**Next work is 4A.** Implement pure match transitions and check Phase 0 cases.
 
 **Commands** — See [modern build](../../modern/README.md).
 
@@ -18,8 +18,8 @@ Run in order unless a dependency is blocked. 1A can proceed independently of 0B.
 - [x] 1B Add Vite, pinned JS tooling and health route. Prove a browser displays the response from ZIO HTTP through the dev proxy. Document clean startup and hot reload.
 - [x] 2A Port board, ships, rules, turns, bonuses and puzzle models. Run both targets against placement, rotation, collision, boundary and puzzle fixtures.
 - [x] 2B Define protocol, typed errors and safe player views. Cross-decode JVM/JS golden messages, reject malformed input and verify hidden cells stay private.
-- [ ] 3A Add guest and named sessions, restoration, logout and authenticated sockets. Test expired sessions, duplicate names and unauthorized upgrades.
-- [ ] 3B Implement registry, chat, event delivery and reconnection. Verify two clients, history, slow consumer handling and stale disconnect cleanup.
+- [x] 3A Add guest and named sessions, restoration, logout and authenticated sockets. Test expired sessions, duplicate names and unauthorized upgrades.
+- [x] 3B Implement registry, chat, event delivery and reconnection. Verify two clients, history, slow consumer handling and stale disconnect cleanup.
 - [ ] 4A Extract pure game transitions. Verify placement cancellation, invalid turns, special attacks, bonus turns, marks, victory and quit.
 - [ ] 4B Add match queues, timers and bots. Test duplicate attacks, simultaneous timeout, independent games and resource cleanup. Finish a bot game through the protocol.
 - [ ] 5A Implement Laminar shell, routing, state, sessions, dialogs, chat and both languages. Verify refresh, logout and remounts.
@@ -41,3 +41,4 @@ Replace the current handoff after each increment. Keep a compact evidence entry 
 - **0B** [Fixture guide](fixtures/README.md) covers six bot-game steps, six invite steps and four clock boundaries. Source-derived only. Checked JSON consistency and shell syntax. From the repository root, `SBT=/workspace/.scala-tools/sbt bash docs/migration/fixtures/check-puzzle.sh` compiled the isolated legacy model on Java 11 and passed fixture decoding, round-trip and malformed-object rejection. Full service tests remain unrun.
 - **1A and 1B** Java 21, Node 24. Ran the documented clean build with the cloud launcher settings. HealthTest passed 2 tests per target. ZIO HTTP served /health, npm ci and Vite build succeeded and Playwright verified the response and Laminar text in Chromium. CI configured, remote result unverified.
 - **2A and 2B** From modern/ ran `./cloud-sbt test`. Eight tests passed on each target. DomainTest checks legacy puzzle decoding, rotations and placement. WireTest verifies identical JSON, malformed requests and the live view shape. Repeat privacy checks against real per-player projections in 7A.
+- **3A and 3B** From modern/ ran `./cloud-sbt server/test server/run` (3 GatewaySpec tests passed). From web/ ran `CHROMIUM=/usr/bin/chromium node sessions.mjs` with Vite. Three contexts verified HTTP sessions, unauthorized sockets, invitations, private chat, deduplication, replacement connections and logout. Chat rooms start on acceptance. Match start and client retry logic remain for later phases.

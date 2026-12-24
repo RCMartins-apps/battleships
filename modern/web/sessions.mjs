@@ -1,0 +1,64 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM})
+const site = 'http://localhost:5173/'
+async function tab() {
+  const page = await browser.newPage()
+  await page.goto(site)
+  return page
+}
+const session = (page, method, name) => page.evaluate(async ({method, name}) => {
+  const res = await fetch('/api/session', {method, body: method === 'POST' ? JSON.stringify({name}) : undefined})
+  return [res.status, await res.text()]
+}, {method, name})
+const connect = page => page.evaluate(() => new Promise(resolve => {
+  window.events = []
+  const ws = window.socket = new WebSocket('ws://' + location.host + '/ws')
+  ws.onmessage = ({data}) => {
+    if (ws !== window.socket) return
+    const reply = JSON.parse(data)
+    window.events.push(reply)
+    if (reply.event.type === 'Joined') resolve(true)
+  }
+  ws.onerror = () => resolve(false)
+}))
+async function read(page, type) {
+  await page.waitForFunction(t => events.some(r => r.event.type === t), type, {timeout: 5000})
+  return page.evaluate(t => events.splice(events.findIndex(r => r.event.type === t), 1)[0], type)
+}
+const send = (page, id, action, game) => page.evaluate(cmd => socket.send(JSON.stringify(cmd)),
+  {version: 1, id, action, game})
+try {
+  const [a,b,c] = await Promise.all([tab(), tab(), tab()])
+  assert.equal(await connect(c), false)
+  assert.equal((await session(c, 'POST', 'Bot'))[0], 400)
+  assert.equal((await session(a, 'POST', 'Ada'))[0], 200)
+  assert.equal((await session(b, 'POST', 'ada'))[0], 400)
+  assert.equal((await session(b, 'POST', 'Ben'))[0], 200)
+  assert.equal((await session(c, 'POST'))[0], 200)
+  assert.equal((await session(a, 'GET'))[1], '{"name":"Ada"}')
+  assert.equal(await a.evaluate(() => document.cookie.includes('battle=')), false)
+  for (const page of [a,b,c]) assert(await connect(page))
+  await send(a, '1', {type:'Invite', name:'Ben', rematch:false})
+  assert.equal((await read(b, 'Invitation')).event.from, 'Ada')
+  await send(b, '2', {type:'Accept', name:'Ada', answer:true})
+  const {game} = await read(a, 'Answer')
+  assert(game)
+  assert.equal((await read(b, 'Ack')).game, game)
+  await send(c, '3', {type:'History'}, game)
+  await read(c, 'Failed')
+  for (let i=0; i<2; ++i) await send(a, '4', {type:'Say', text:' hello '}, game)
+  assert.deepEqual((await read(b,'Chat')).event.messages, [{author:'Ada',text:'hello'}])
+  assert(await connect(b))
+  await send(b, '5', {type:'History'}, game)
+  assert.deepEqual((await read(b,'Chat')).event.messages, [{author:'Ada',text:'hello'}])
+  assert.equal((await session(a, 'DELETE'))[0], 204)
+  await read(b, 'Closed')
+  for (const page of [b,c]) assert.equal((await session(page, "DELETE"))[0], 204)
+  assert.equal((await session(a, 'GET'))[0], 401)
+  assert.equal(await connect(a), false)
+  console.log('Sessions, invitations, private chat, deduplication, reconnect and logout passed')
+} finally {
+  await browser.close()
+}
