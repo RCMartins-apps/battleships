@@ -40,12 +40,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: battleships-${{ github.sha }}
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          java-package: jre
-          architecture: x64
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -57,7 +51,8 @@ jobs:
           $game = New-Item -ItemType Directory -Path 'target/Battleships Windows' -Force
           tar -xzf battleships.tar.gz -C $game.FullName lib dist
           if ($LASTEXITCODE) { throw 'Extraction failed' }
-          Copy-Item $env:JAVA_HOME "$game/runtime" -Recurse
+          & "$env:JAVA_HOME_21_X64/bin/jlink.exe" --add-modules java.se,jdk.unsupported,jdk.crypto.ec,jdk.management,jdk.zipfs --strip-debug --no-header-files --no-man-pages --output "$game/runtime"
+          if ($LASTEXITCODE) { throw 'Java runtime creation failed' }
           Copy-Item scripts/Play.cmd $game.FullName
           $env:BATTLESHIPS_NO_BROWSER = '1'
           $env:BATTLESHIPS_ORIGIN = 'http://127.0.0.1:5183'

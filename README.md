@@ -8,7 +8,7 @@ Play against a bot, invite another player or solve a fleet puzzle. The server us
 2. Under **Artifacts**, download **Battleships-Windows-x64**. Use **Extract All** to unpack the ZIP into a folder.
 3. Double-click **Play.cmd** and leave the console open. If the browser does not open automatically, visit http://127.0.0.1:5183 once the console says the game is ready.
 
-The ZIP includes a Temurin Java 21 runtime and the compiled game. You can play without installing Node, npm, sbt or Java. Close the console to stop the server. Sessions and active games end when the server stops. Puzzle files stay in `%LOCALAPPDATA%\Battleships\puzzles`.
+The ZIP includes a Java 21 runtime and the compiled game. You can play without installing Node, npm, sbt or Java. Close the console to stop the server. Sessions and active games end when the server stops. Puzzle files stay in `%LOCALAPPDATA%\Battleships\puzzles`.
 
 The launcher accepts connections only from this PC. Use a private browser window as a second player for local multiplayer. For network play see the release package instructions below.
 
