@@ -30,3 +30,58 @@ jobs:
           name: battleships-${{ github.sha }}
           path: target/battleships.tar.gz
           if-no-files-found: error
+
+  windows:
+    needs: verify
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: battleships-${{ github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          java-package: jre
+          architecture: x64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci && npx playwright install chromium
+        working-directory: web
+      - name: Assemble portable game and test the launcher
+        shell: pwsh
+        run: |
+          $game = New-Item -ItemType Directory -Path 'target/Battleships Windows' -Force
+          tar -xzf battleships.tar.gz -C $game.FullName lib dist
+          if ($LASTEXITCODE) { throw 'Extraction failed' }
+          Copy-Item $env:JAVA_HOME "$game/runtime" -Recurse
+          Copy-Item scripts/Play.cmd $game.FullName
+          $env:BATTLESHIPS_NO_BROWSER = '1'
+          $env:BATTLESHIPS_ORIGIN = 'http://127.0.0.1:5183'
+          $proc = Start-Process cmd.exe -ArgumentList '/d /c Play.cmd' -WorkingDirectory $game.FullName -PassThru
+          try {
+            for ($i = 0; $i -lt 60; $i++) {
+              if ($proc.HasExited) { throw 'Launcher stopped early' }
+              try {
+                $health = Invoke-RestMethod "$env:BATTLESHIPS_ORIGIN/health" -TimeoutSec 2
+                if ($health.status -eq 'ready') { break }
+              } catch {}
+              Start-Sleep 1
+            }
+            if ($health.status -ne 'ready') { throw 'Game startup timed out' }
+            node web/smoke.mjs
+            if ($LASTEXITCODE) { throw 'Browser smoke test failed' }
+            node web/phase6.mjs
+            if ($LASTEXITCODE) { throw 'Bot game failed' }
+          } finally {
+            if (!$proc.HasExited) { $proc.Kill($true); $proc.WaitForExit() }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Battleships-Windows-x64
+          path: target/Battleships Windows/
+          include-hidden-files: true
+          if-no-files-found: error

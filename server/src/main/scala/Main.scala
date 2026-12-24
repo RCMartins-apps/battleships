@@ -64,6 +64,19 @@ object Main extends ZIOAppDefault:
     }
   )
 
+  private def localGame(app: Routes[Any, Response], port: Int) =
+    val url = s"http://127.0.0.1:$port"
+    val launch = for
+      _ <- Server.install(app)
+      _ <- Console.printLine(s"Battleships is ready at $url")
+      _ <- ZIO.attemptBlocking {
+        new ProcessBuilder("rundll32.exe","url.dll,FileProtocolHandler",url).start()
+      }.catchAll(_ => ZIO.logWarning(s"Open $url in your browser."))
+        .unless(sys.env.contains("BATTLESHIPS_NO_BROWSER"))
+      _ <- ZIO.never
+    yield ()
+    launch.provide(Server.defaultWith(_.binding("127.0.0.1",port)))
+
   def run = for
     assets <- Assets.load
     port <- ZIO.attempt(sys.env.getOrElse("BATTLESHIPS_PORT","8080").toInt)
@@ -71,5 +84,7 @@ object Main extends ZIOAppDefault:
       sys.env.getOrElse("BATTLESHIPS_PUZZLES","puzzles"))))
     hub <- Gateway.make
     _ <- hub.expire.repeat(Schedule.spaced(1.minute)).forkScoped
-    _ <- Server.serve(routes(hub,catalog,assets)).provide(Server.defaultWithPort(port))
+    app = routes(hub,catalog,assets)
+    _ <- if sys.env.get("BATTLESHIPS_LOCAL").contains("1") then localGame(app,port)
+         else Server.serve(app).provide(Server.defaultWithPort(port))
   yield ()

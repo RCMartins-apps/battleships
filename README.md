@@ -2,6 +2,16 @@
 
 Play against a bot, invite another player or solve a fleet puzzle. The server uses Scala 3 and ZIO HTTP. The browser uses Scala.js, Laminar and Canvas. Both share the rules and JSON protocol.
 
+## Play on Windows 10 or 11 (64-bit)
+
+1. Sign in to GitHub and open [Battleships builds](https://github.com/RCMartins-apps/battleships/actions/workflows/verify.yml?query=branch%3Amaster). Select a successful master run with the Windows job.
+2. Under **Artifacts**, download **Battleships-Windows-x64**. Use **Extract All** to unpack the ZIP into a folder.
+3. Double-click **Play.cmd** and leave the console open. If the browser does not open automatically, visit http://127.0.0.1:5183 once the console says the game is ready.
+
+The ZIP includes a Temurin Java 21 runtime and the compiled game. You can play without installing Node, npm, sbt or Java. Close the console to stop the server. Sessions and active games end when the server stops. Puzzle files stay in `%LOCALAPPDATA%\Battleships\puzzles`.
+
+The launcher accepts connections only from this PC. Use a private browser window as a second player for local multiplayer. For network play see the release package instructions below.
+
 ## Development
 
 From the repository root use Java 21, sbt and Node 24. Cloud checkouts with /workspace/.scala-tools/sbt.jar can substitute ./cloud-sbt for sbt to use system Java and a writable cache.
