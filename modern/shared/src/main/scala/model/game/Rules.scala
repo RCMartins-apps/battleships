@@ -1,0 +1,21 @@
+package pt.rmartins.battleships.shared.model.game
+
+import zio.json.{DeriveJsonDecoder, DeriveJsonEncoder, JsonDecoder, JsonEncoder}
+
+case class Rules(
+    boardSize: Coordinate,
+    gameFleet: Fleet,
+    defaultTurnAttacks: List[AttackType],
+    gameBonuses: List[GameBonus],
+    timeLimit: RuleTimeLimit
+)
+
+object Rules {
+
+  implicit val rulesEncoder: JsonEncoder[Rules] =
+    DeriveJsonEncoder.gen[Rules]
+
+  implicit val rulesDecoder: JsonDecoder[Rules] =
+    DeriveJsonDecoder.gen[Rules]
+
+}

@@ -5,6 +5,12 @@ ThisBuild / organization := "pt.rmartins.battleships"
 
 lazy val sharedSettings = Seq(
   Compile / unmanagedSourceDirectories += file("shared/src/main/scala").getCanonicalFile,
+  Test / sourceGenerators += Def.task {
+    val dest = (Test / sourceManaged).value / "Fixtures.scala"
+    val puzzle = IO.read(file("../docs/migration/fixtures/submarine.json"))
+    IO.write(dest, "package pt.rmartins.battleships\nobject Fixtures { val puzzle = \"\"\"" + puzzle + "\"\"\" }")
+    Seq(dest)
+  }.taskValue,
   Test / unmanagedSourceDirectories += file("shared/src/test/scala").getCanonicalFile,
   libraryDependencies ++= Seq(
     "dev.zio" %%% "zio-json" % "0.7.44",
