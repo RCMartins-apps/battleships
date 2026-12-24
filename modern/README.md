@@ -1,0 +1,9 @@
+# Modern Battleships
+
+From modern/ use Java 21, sbt and Node 24. Cloud checkouts with /workspace/.scala-tools/sbt.jar can substitute ./cloud-sbt for sbt to use system Java and a writable cache.
+
+1. Run `sbt clean test server/compile client/fastLinkJS`.
+2. Run `sbt server/run` and leave it running on port 8080.
+3. In web/ run `npm ci` and `npm run dev`. Vite on port 5173 proxies /health, /api and /ws. Expect “Server ready”.
+4. For Scala.js edits run `sbt '~client/fastLinkJS'` in modern/ in a separate terminal. Vite reloads generated modules. Restart server/run after server changes.
+5. In web/ run `CHROMIUM=/usr/bin/chromium npm test` with both services running. Alternatively install Playwright Chromium with `npx playwright install chromium` and run `npm test`. Run `npm run build` for a Vite bundle in dist/ using the current linked client. Release optimization is pending.

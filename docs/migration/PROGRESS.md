@@ -4,9 +4,9 @@
 
 ## Current handoff
 
-**Next work is 1A.** Create modern/project/build.properties and modern/build.sbt with Java 21 and Scala 3 LTS. Use a launcher that does not force Java 11. Verify shared tests on JVM and JS, compile the ZIO server and Laminar client, then add CI. Keep production deployment manual.
+**Next work is 2A.** Port game models and test against the legacy puzzle on JVM and JS.
 
-**Commands** — Run the inspection commands in REFERENCE.md from the repository root. Add exact modern setup, development, test and production commands here as each is verified. Record working directory, runtime versions and expected readiness signal.
+**Commands** — See [modern build](../../modern/README.md).
 
 ## Backlog and acceptance checks
 
@@ -14,8 +14,8 @@ Run in order unless a dependency is blocked. 1A can proceed independently of 0B.
 
 - [x] 0A Pin both baselines, map legacy services and inventory RPC names.
 - [x] 0B Record fixtures and expected behaviour for bot turns, invalid moves, invite acceptance, timer expiry and puzzle decoding. Distinguish source-derived expectations from observed results.
-- [ ] 1A Create isolated modern sbt build and CI compile job. Show shared JVM and JS tests actually run and both server and Laminar client compile under Java 21.
-- [ ] 1B Add Vite, pinned JS tooling and health route. Prove a browser displays the response from ZIO HTTP through the dev proxy. Document clean startup and hot reload.
+- [x] 1A Create isolated modern sbt build and CI compile job. Show shared JVM and JS tests actually run and both server and Laminar client compile under Java 21.
+- [x] 1B Add Vite, pinned JS tooling and health route. Prove a browser displays the response from ZIO HTTP through the dev proxy. Document clean startup and hot reload.
 - [ ] 2A Port board, ships, rules, turns, bonuses and puzzle models. Run both targets against placement, rotation, collision, boundary and puzzle fixtures.
 - [ ] 2B Define protocol, typed errors and safe player views. Cross-decode JVM/JS golden messages, reject malformed input and verify hidden cells stay private.
 - [ ] 3A Add guest and named sessions, restoration, logout and authenticated sockets. Test expired sessions, duplicate names and unauthorized upgrades.
@@ -39,3 +39,4 @@ Replace the current handoff after each increment. Keep a compact evidence entry 
 
 - **0A** Compared the pinned revisions with git diff and git grep. The [reference](REFERENCE.md) covers 39 unique RPC method names. Full legacy startup was blocked by plugin resolution.
 - **0B** [Fixture guide](fixtures/README.md) covers six bot-game steps, six invite steps and four clock boundaries. Source-derived only. Checked JSON consistency and shell syntax. From the repository root, `SBT=/workspace/.scala-tools/sbt bash docs/migration/fixtures/check-puzzle.sh` compiled the isolated legacy model on Java 11 and passed fixture decoding, round-trip and malformed-object rejection. Full service tests remain unrun.
+- **1A and 1B** Java 21, Node 24. Ran the documented clean build with the cloud launcher settings. HealthTest passed 2 tests per target. ZIO HTTP served /health, npm ci and Vite build succeeded and Playwright verified the response and Laminar text in Chromium. CI configured, remote result unverified.

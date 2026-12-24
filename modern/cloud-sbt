@@ -1,0 +1,4 @@
+#!/bin/bash
+d=/workspace/.scala-tools
+export COURSIER_CACHE=$d/cache
+exec java -Duser.home=$d -Xmx4G -XX:ActiveProcessorCount=4 -Dsbt.override.build.repos=true "-Dsbt.repository.config=$PWD/project/repositories" -Dsbt.log.noformat=true -jar "$d/sbt.jar" "$@"
