@@ -36,13 +36,13 @@ These are source method names, grouped by function. Record replacement test path
 | Group | Calls and notifications | Evidence |
 | --- | --- | --- |
 | Service access | auth, secure, game, chat, translations | — |
-| Session | loginUsername, loginToken, logout (both auth and secure game paths) | — |
-| Lobby | startGameWithBots, invitePlayer, sendPlayerInviteAnswer, sendInviteRequest, sendInviteResponse, startPreGameWithPlayer | — |
+| Session | loginUsername, loginToken, logout (both auth and secure game paths) | HTTP cookie restoration replaces loginToken in [UI](../../modern/web/phase5.mjs) and [protocol tests](../../modern/web/sessions.mjs) |
+| Lobby | startGameWithBots, invitePlayer, sendPlayerInviteAnswer, sendInviteRequest, sendInviteResponse, startPreGameWithPlayer | Bot start and invitations verified, multiplayer start pending in [UI](../../modern/web/phase5.mjs) and [protocol tests](../../modern/web/sessions.mjs) |
 | Rules | confirmRules, cancelRules, sendRulesPatch, sendPreGameState, sendPreGameConfirmState, sendPreGameRulesPatch | — |
 | Gameplay | confirmShips, cancelShipsPlacement, sendTurnAttacks, sendBoardMarks, addToEnemyTimeSeconds | — |
 | Requests | sendPlayerRequest, sendPlayerRequestAnswer (both directions) | — |
 | Updates | gameStateUpdate, gameModeUpdate, newUserErrorMessage, quitCurrentGame, sendQuitGame | — |
-| Chat | sendMsg, getAllMessages, newMessage | — |
+| Chat | sendMsg, getAllMessages, newMessage | Private rooms and history in [UI](../../modern/web/phase5.mjs) and [protocol tests](../../modern/web/sessions.mjs) |
 | Puzzles | getRandomPuzzle, getPuzzleSolution, setPuzzleSolved, getPuzzlesSolvedCount | — |
 
 ## Validation sources

@@ -4,7 +4,7 @@
 
 ## Current handoff
 
-**Next work is 5A.** Build the Laminar session shell and navigation.
+**Next work is 6A.** Replace the placement summary in modern/client/src/main/scala/Main.scala with responsive canvas boards. Keep the revision from Reply in Room and include it on placement and attack commands in Connection.scala. Add pointer, resizing and unmount checks. Live timers need clock data in View. Multiplayer rule negotiation and puzzles remain in Phase 7.
 
 **Commands** — See [modern build](../../modern/README.md).
 
@@ -22,8 +22,8 @@ Run in order unless a dependency is blocked. 1A can proceed independently of 0B.
 - [x] 3B Implement registry, chat, event delivery and reconnection. Verify two clients, history, slow consumer handling and stale disconnect cleanup.
 - [x] 4A Extract pure game transitions. Verify placement cancellation, invalid turns, special attacks, bonus turns, marks, victory and quit.
 - [x] 4B Add match queues, timers and bots. Test duplicate attacks, simultaneous timeout, independent games and resource cleanup. Finish a bot game through the protocol.
-- [ ] 5A Implement Laminar shell, routing, state, sessions, dialogs, chat and both languages. Verify refresh, logout and remounts.
-- [ ] 5B Recreate mode menus, rules and fleet presets. Verify saved presets and start a configurable bot game from the browser.
+- [x] 5A Implement Laminar shell, routing, state, sessions, dialogs, chat and both languages. Verify refresh, logout and remounts.
+- [x] 5B Recreate mode menus, rules and fleet presets. Verify saved presets and start a configurable bot game from the browser.
 - [ ] 6A Port canvas rendering and input. Test resizing, rotation, pointer selection, touch, marks, previews and cleanup.
 - [ ] 6B Finish the bot journey in Playwright including timers, results and rematch. Check both desktop and mobile layouts against the redesign.
 - [ ] 7A Finish multiplayer. Test two isolated browser contexts through invite, rule changes, placement, requests, time adjustments, reconnection, completion and quit. Inspect each player's network payloads for leaks.
@@ -44,3 +44,4 @@ Replace the current handoff after each increment. Keep a compact evidence entry 
 - **3A and 3B** From modern/ ran `./cloud-sbt server/test server/run` (3 GatewaySpec tests passed). From web/ ran `CHROMIUM=/usr/bin/chromium node sessions.mjs` with Vite. Three contexts verified HTTP sessions, unauthorized sockets, invitations, private chat, deduplication, replacement connections and logout. Chat rooms start on acceptance. Match start and client retry logic remain for later phases.
 - **4A** From modern/ ran `./cloud-sbt server/test`. Seven server tests passed including MatchSpec placement, invalid turn, hit, bonus radar, clock boundaries and win scenarios. BotHelper compiles with its original algorithms.
 - **4B** From modern/ ran `./cloud-sbt server/test` (10 passed). TableSpec covers clock races, stale requests, bot decisions, isolation and cleanup. Ran `server/run` and the sessions.mjs command with Vite. Completed a 1×1 bot game through the socket including placement, fire, victory and quit. Limits in Match.validRules are provisional. Larger games and multiplayer still need browser checks.
+- **5A and 5B** From modern/ ran `./cloud-sbt test client/fastLinkJS` (8 JVM, 8 JS, 10 server tests passed). With server/run and Vite running, in modern/web set CHROMIUM=/usr/bin/chromium and ran `node phase5.mjs`, `npm test`, `node sessions.mjs` and `npm run build`. All passed. Two browser contexts tested language remounts, invite dialog, chat history after refresh, saved rule changes, a 9×9 four-ship bot match restored at placement, logout and guest login. Vite warns about the fast-linked chunk size. Legacy preset cookie import remains unverified.

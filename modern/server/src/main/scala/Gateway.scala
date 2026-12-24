@@ -144,6 +144,12 @@ class Gateway(ref: Ref.Synchronized[Gateway.State]):
                 val (game,r) = s.rooms.find((_,r) => r.players(id) && r.running.isDefined).get
                 val run = r.running.get
                 run.table.snapshot.flatMap(m => send(q,snapshot(game,m,run.keys.indexOf(id)))).as(s)
+              case Action.Sync if cmd.game.isEmpty =>
+                s.rooms.find((_, r) => r.players(id)) match
+                  case Some((game, r)) =>
+                    val peer = (r.players - id).head
+                    answer(s, Event.Answer(s.users(peer).session.name, true), Some(game))
+                  case None => answer(s, Event.Closed)
               case Action.Quit if room.isDefined =>
                 val r = room.get
                 ZIO.foreachDiscard(r.running)(_.scope.close(Exit.unit)) *>
@@ -157,7 +163,8 @@ class Gateway(ref: Ref.Synchronized[Gateway.State]):
                   case _ => invalid
               case Action.Accept(name, accepted) =>
                 lookup(name) match
-                  case Some(k) if s.invites.contains(k -> id) =>
+                  case Some(k) if s.invites.contains(k -> id) &&
+                    (!accepted || !s.rooms.values.exists(r => r.players(k) || r.players(id))) =>
                     val next = s.copy(invites = s.invites - (k -> id))
                     val game = Option.when(accepted)(UUID.randomUUID().toString)
                     val joined = game.fold(next)(g => next.copy(rooms = next.rooms.updated(g, Room(Set(k,id)))))

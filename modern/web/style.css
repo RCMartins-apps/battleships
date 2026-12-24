@@ -1,0 +1,75 @@
+:root{font:16px/1.45 system-ui,sans-serif;color:#102d40;background:#eef3f3;--sea:#00665f;--border:#ccdadb}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+header{background:#102d40;color:white}
+.bar,.wrap{width:min(1080px,93%);margin:auto}
+.bar,.spread,.row,nav{display:flex;align-items:center;gap:12px}
+.bar,.spread{justify-content:space-between;flex-wrap:wrap}
+.bar{min-height:74px;padding:12px 0}
+.brand{font-size:21px;font-weight:850;letter-spacing:-.7px;display:flex;align-items:center;gap:10px}
+.brand:before{content:"";width:32px;height:29px;background:#ffb35e;clip-path:polygon(0 60%,35% 60%,35% 32%,49% 32%,49% 0,56% 0,56% 32%,68% 32%,68% 60%,100% 60%,81% 94%,16% 94%)}
+.wrap{padding:clamp(22px,6vh,70px) 0}
+.welcome,.setup{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;align-items:start}
+.welcome{align-items:stretch;margin-top:5vh;gap:0;box-shadow:0 12px 50px #17395113;border-radius:22px;overflow:hidden}
+.poster{background:#134559 url(/fleet.svg) center bottom/100% auto no-repeat;color:#fff;padding:clamp(24px,4vw,48px);min-height:445px;padding-bottom:38%}
+.poster p{color:#d0e7e9;max-width:330px;font-size:18px}
+small{color:#ffc480;font-weight:800;letter-spacing:3px}
+h1{font-size:clamp(34px,4vw,50px);letter-spacing:-.05em;line-height:1.1;margin-bottom:16px}
+.poster h1{font-size:clamp(34px,5vw,68px);margin-top:12px}
+h2{font-size:24px;letter-spacing:-.7px}
+h3{margin:24px 0 12px}
+p,footer{color:#536b74}
+footer{padding-top:22px;font-size:14px}
+footer:before{content:"";display:inline-block;background:currentColor;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.card{background:white;border:1px solid var(--border);border-radius:18px;padding:clamp(18px,3vw,32px);min-width:0}
+.entry{border:0;border-radius:0;padding:clamp(24px,4vw,46px);display:flex;flex-direction:column;justify-content:center}
+.entry p{margin-top:20px;font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:18px 0}
+button,input,select{font:inherit;color:inherit;min-width:0;background:white;min-height:44px;border:1px solid #bdced1;border-radius:9px;padding:9px 14px}
+input:not([type=checkbox]),select{display:block;width:100%;font-size:16px;font-weight:400;background:#f8fbfb}
+label input,label select{margin-top:6px}
+input[type=checkbox]{accent-color:var(--sea);width:18px;height:18px;margin:0}
+button,summary,a{cursor:pointer;font-weight:650}
+button:hover{border-color:var(--sea);color:var(--sea)}
+button:disabled{opacity:.42;cursor:default}
+.primary{border-color:var(--sea);background:var(--sea);color:white}
+.primary:hover{background:#004f49;color:white}
+.wide{width:100%;margin-top:10px}
+.quiet,.lang{background:transparent;color:white;border-color:#587181;font-size:14px;overflow-wrap:anywhere}
+.quiet{border:none}
+.quiet:hover,.lang:hover{color:#ffc480}
+.link{border:0;color:var(--sea)}
+nav{gap:4px;margin:24px 0;flex-wrap:wrap}
+a{padding:10px 15px;text-decoration:none;color:#405962;border-radius:9px}
+.active{color:white;background:#143d50}
+.chip,.notice{background:#d6f0e9;color:#12534e;border-radius:18px;padding:6px 12px;font-weight:650;font-size:14px}
+.notice{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;border:1px solid #91c6bb}
+.notice button{background:none;border:none;font-size:23px}
+.ship{display:grid;grid-template-columns:76px 1fr auto;align-items:center;border-bottom:1px solid #e1eaeb;padding:11px 0;gap:8px}
+.ship button{padding:4px;width:36px;min-height:36px}
+.ship strong{width:20px;text-align:center}
+.shape{display:grid;grid-auto-columns:9px;grid-auto-rows:9px;gap:2px}
+.shape span{background:#b3c6cd;border-radius:2px}
+.chosen .shape span{background:var(--sea)}
+summary{color:var(--sea);margin-top:18px}
+.preset{margin-top:8px}
+.narrow{max-width:640px;margin:auto}
+.narrow p{margin:14px 0}
+.messages{margin:20px 0;overflow:auto;background:#f1f6f6;height:260px;padding:0 16px;overflow-wrap:anywhere;border-radius:10px}
+.overlay{position:fixed;inset:0;background:#09263799;display:grid;place-items:center;padding:16px}
+.overlay .row{margin-top:24px}
+@media(max-width:800px){
+ .welcome,.setup{grid-template-columns:1fr;margin:0}
+ .poster{min-height:310px;padding-bottom:38%}
+ .poster p{font-size:15px;padding-bottom:10px}
+ .ship{grid-template-columns:58px 1fr auto;font-size:14px;overflow-wrap:anywhere}
+ .shape{grid-auto-columns:6px;grid-auto-rows:6px}
+ .row{gap:6px}
+ nav a{padding:9px;font-size:14px}
+ .bar .row{max-width:100%}
+ .ship button{width:32px}
+}
+@media(min-width:801px) and (max-width:980px){
+ .welcome{grid-template-columns:1.25fr 1fr}
+}
+.summary{font-size:14px;margin:12px 0}
