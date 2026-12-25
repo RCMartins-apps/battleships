@@ -67,6 +67,18 @@ async function play(mobile) {
     if (mobile) await grid.tap({position})
     else await grid.click({position})
   }
+  async function checkWater(expected) {
+    await page.waitForFunction(cells => {
+      const canvas = document.querySelector('.deployment canvas')
+      const ctx = canvas.getContext('2d')
+      const water = []
+      for (let y=0;y<4;y++) for (let x=0;x<4;x++) {
+        const [r,g,b] = ctx.getImageData((x+1.5)*canvas.width/5,(y+1.5)*canvas.height/5,1,1).data
+        if (r===84 && g===125 && b===146) water.push(String.fromCharCode(65+x)+(y+1))
+      }
+      return water.join() === cells
+    },expected.join())
+  }
   async function leave() {
     await click('Leave')
     await page.getByRole('dialog').getByText('Leave',{exact:true}).click()
@@ -118,7 +130,14 @@ async function play(mobile) {
     await page.getByLabel('Time per player').selectOption('1')
     await click('Start bot game')
     await cell(placement,4,0,0)
-    if (mobile) await cell(placement,4,3,3)
+    await checkWater(['B1','A2','B2'])
+    await click('Undo')
+    await checkWater([])
+    await cell(placement,4,0,0)
+    if (mobile) {
+      await cell(placement,4,3,3)
+      await checkWater(['B1','A2','B2','C3','D3','C4'])
+    }
     await click('Confirm fleet')
     await see('Your turn · 1')
     await page.waitForFunction(() => document.querySelector('.home .clock')?.textContent === '00:59')

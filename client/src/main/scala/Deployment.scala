@@ -7,6 +7,12 @@ import pt.rmartins.battleships.shared.model.utils.BoardUtils
 import scala.util.Random
 
 case class Draft(left: List[Ship], placed: List[ShipInBoard] = Nil):
+  def water(size: Coordinate): Map[Coordinate,BoardMark] =
+    val occupied = placed.flatMap(_.shipActualPieces).toSet
+    occupied.iterator.flatMap(_.get8CoorAround)
+      .filter(c => c.isInsideBoard(size) && !occupied(c))
+      .map(_ -> BoardMark.Water).toMap
+
   def legal(size: Coordinate, at: Coordinate): Boolean =
     left.headOption.exists(BoardUtils.canPlaceInBoard(Board(size,placed),_,at))
 
@@ -38,7 +44,7 @@ class Deployment(rules: Rules):
     }.find(_.left.isEmpty)
 
   def panel(t: Texts,conn: Connection): HtmlElement =
-    val grid = draft.signal.map(d => GridState(ships = d.placed, preview = d.left.headOption,
+    val grid = draft.signal.map(d => GridState(ships = d.placed, marks = d.water(size), preview = d.left.headOption,
       legal = d.legal(size,_)))
     def rotate(): Unit = draft.update(d => d.copy(left = d.left match
       case h :: tail => h.rotateBy(1) :: tail
@@ -46,7 +52,9 @@ class Deployment(rules: Rules):
     div(cls := "deployment",
       div(cls := "card chart",
         SeaGrid(size,t("Placement grid","Grelha de posicionamento"),grid,
-          c => draft.update(_.place(size,c)))),
+          c => draft.update(_.place(size,c))),
+        div(cls := "legend",t("• Water around ships · Only blank cells can hold ship pieces",
+          "• Água à volta dos navios · Só as casas vazias podem conter peças"))),
       div(cls := "card kit",
         div(cls := "spread",h3(t("Your fleet","A tua frota")),
           span(cls := "chip",child.text <-- draft.signal.map(d => s"${d.placed.size} / ${initial.left.size}"))),

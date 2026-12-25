@@ -43,7 +43,7 @@ Choose a session name or play as a guest. Language and named rule presets persis
 
 ## Playing a bot match
 
-Choose a fleet and rules, then start a bot game. Select a ship and tap its bounding box's top-left cell, or use Auto-place. Ships require one cell of separation, including diagonals. Rotate changes the preview. Undo removes the last ship. Confirm starts the clock.
+Choose a fleet and rules, then start a bot game. Select a ship and tap its bounding box's top-left cell, or use Auto-place. Ships require one cell of separation, including diagonals. Dots mark the water that must stay clear around each ship. Rotate changes the preview. Undo removes the last ship. Confirm starts the clock.
 
 Tap enemy cells to select targets, tap a selection again to remove it, then fire the complete salvo. A radar bonus reveals a mark without spending a normal shot. For mixed salvos the server gives aggregate hints. Fleet shapes match the pieces in the turn report. A multiplier counts hits on that shape during the turn. Hover over a shape for its name. Select a turn in Turn history to outline its shots. Mark mode cycles personal notes through ship, water and clear. The server decides expiry and the winner. Rematch creates a fresh bot game with the same rules.
 
