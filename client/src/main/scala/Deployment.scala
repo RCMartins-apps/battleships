@@ -4,6 +4,7 @@ import com.raquo.laminar.api.L.*
 import pt.rmartins.battleships.protocol.*
 import pt.rmartins.battleships.shared.model.game.*
 import pt.rmartins.battleships.shared.model.utils.BoardUtils
+import org.scalajs.dom
 import scala.util.Random
 
 case class Draft(left: List[Ship], placed: List[ShipInBoard] = Nil):
@@ -46,10 +47,18 @@ class Deployment(rules: Rules):
   def panel(t: Texts,conn: Connection): HtmlElement =
     val grid = draft.signal.map(d => GridState(ships = d.placed, marks = d.water(size), preview = d.left.headOption,
       legal = d.legal(size,_)))
-    def rotate(): Unit = draft.update(d => d.copy(left = d.left match
-      case h :: tail => h.rotateBy(1) :: tail
+    def rotate(delta: Int): Unit = draft.update(d => d.copy(left = d.left match
+      case h :: tail => h.rotateBy(delta) :: tail
       case Nil => Nil))
     div(cls := "deployment",
+      windowEvents(_.onKeyDown) --> { e =>
+        if e.key.equalsIgnoreCase("r") && !e.ctrlKey && !e.metaKey && !e.altKey &&
+            !e.repeat && !e.defaultPrevented && draft.now().left.nonEmpty &&
+            dom.document.querySelector("[role=dialog],dialog[open]") == null &&
+            dom.document.querySelector("input:focus,textarea:focus,select:focus,[contenteditable]:focus-within") == null then
+          e.preventDefault()
+          rotate(if e.shiftKey then -1 else 1)
+      },
       div(cls := "card chart",
         SeaGrid(size,t("Placement grid","Grelha de posicionamento"),grid,
           c => draft.update(_.place(size,c))),
@@ -72,7 +81,9 @@ class Deployment(rules: Rules):
           }
         }),
         div(cls := "row tools",
-          button(t("Rotate","Rodar"),disabled <-- draft.signal.map(_.left.isEmpty),onClick --> (_ => rotate())),
+          button(t("Rotate","Rodar"),span(cls := "rotate-key",aria.hidden := true," R"),
+            title := t("R clockwise · Shift+R counterclockwise","R para a direita · Shift+R para a esquerda"),
+            disabled <-- draft.signal.map(_.left.isEmpty),onClick --> (_ => rotate(1))),
           button(t("Undo","Desfazer"),disabled <-- draft.signal.map(_.placed.isEmpty),
             onClick --> (_ => draft.update(_.undo))),
           button(t("Clear","Limpar"),onClick --> (_ => draft.set(initial)))),

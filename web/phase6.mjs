@@ -97,6 +97,16 @@ async function play(mobile) {
       await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
       await page.mouse.move(box.x+box.width*0.8,box.y+box.height*0.8,{steps:10})
       assert.equal(await page.evaluate(() => gridDraws),before)
+      // Compare the hover preview without moving the pointer or focusing the grid.
+      const preview = () => placement.evaluate(canvas => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve(canvas.toDataURL())))))
+      const original = await preview()
+      await page.keyboard.press('r')
+      assert(await preview() !== original, 'R should rotate the preview')
+      await page.keyboard.press('Shift+r')
+      assert(await preview() === original, 'Shift+R should reverse the rotation')
+      await page.keyboard.press('Alt+r')
+      assert(await preview() === original, 'Modified browser shortcuts should be ignored')
     }
     await click('Rotate')
     await cell(placement,10,9,9)

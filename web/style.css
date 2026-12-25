@@ -139,3 +139,7 @@ summary{color:var(--sea);margin-top:18px}
 .logline[aria-pressed=true]{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea);background:#f4fbfa}
 .coords{margin-left:12px;font:600 14px monospace}
 .turn-list small{color:#375966;letter-spacing:normal;font-size:14px;font-weight:500}
+.rotate-key{display:none}
+@media (any-pointer:fine){
+ .rotate-key{display:inline-block;margin-left:6px;border:1px solid currentColor;border-radius:4px;padding:1px 4px;font-size:12px}
+}
