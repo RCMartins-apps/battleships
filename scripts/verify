@@ -26,5 +26,8 @@ for path in puzzles/submarine.json assets/submarine.json generated/main.js; do
 done
 cd web
 for test in smoke sessions phase5 phase6 multiplayer puzzles; do
-  node "$test.mjs"
+  if ! node "$test.mjs" 2>&1; then
+    echo "::error title=$test browser suite::Failed in web/$test.mjs"
+    exit 1
+  fi
 done

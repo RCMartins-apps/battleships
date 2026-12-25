@@ -11,7 +11,13 @@ page.setDefaultTimeout(10000)
 const errors = []
 page.on('pageerror', e => errors.push(e.message))
 const click = name => page.getByRole('button',{name,exact:true}).click()
+// Keep the scripted 50-request journey below the five requests/second refill
+// rate even when a hosted runner can click faster than a human player.
+let nextRequest = 0
 async function reply(action, reveal=false) {
+  const delay = nextRequest - performance.now()
+  if (delay > 0) await new Promise(resolve => setTimeout(resolve,delay))
+  nextRequest = performance.now() + 210
   const wait = page.waitForResponse(r => r.url().endsWith('/api/puzzles'))
   await action()
   const response = await wait
