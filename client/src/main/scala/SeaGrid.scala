@@ -23,18 +23,40 @@ object SeaGrid:
     val node = canvasTag(cls := "sea", aria.label := titleText, tabIndex := 0)
     val canvas = node.ref
     val ctx = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+    // Cache the board between input events. Hover only composites a preview.
+    val layer = dom.document.createElement("canvas").asInstanceOf[dom.HTMLCanvasElement]
+    val base = layer.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+    var dirty = true
     var current = GridState()
     var hover = Option.empty[Coordinate]
     var frame = Option.empty[Int]
     def draw(): Unit =
       val rect = canvas.getBoundingClientRect()
-      val dpr = dom.window.devicePixelRatio
+      val dpr = dom.window.devicePixelRatio.min(2.0)
       val width = (rect.width*dpr).round.toInt
       val height = (rect.height*dpr).round.toInt
-      if canvas.width != width then canvas.width = width
-      if canvas.height != height then canvas.height = height
-      ctx.setTransform(width.toDouble/(size.x+1),0,0,height.toDouble/(size.y+1),0,0)
-      paint(ctx,size,current,hover)
+      if width <= 0 || height <= 0 then return
+      if canvas.width != width || canvas.height != height then
+        canvas.width = width
+        canvas.height = height
+        layer.width = width
+        layer.height = height
+        dirty = true
+      val sx = width.toDouble / (size.x+1)
+      val sy = height.toDouble / (size.y+1)
+      if dirty then
+        base.setTransform(sx,0,0,sy,0,0)
+        paint(base,size,current)
+        dirty = false
+      ctx.setTransform(1,0,0,1,0,0)
+      ctx.clearRect(0,0,width,height)
+      ctx.drawImage(layer,0,0)
+      hover.foreach { h =>
+        ctx.setTransform(sx,0,0,sy,0,0)
+        ctx.fillStyle = if current.legal(h) then "#00917e66" else "#df543b66"
+        val cells = current.preview.fold(List(h))(_.pieces.map(_ + h))
+        cells.filter(_.isInsideBoard(size)).foreach(c => ctx.fillRect(c.x+1.02,c.y+1.02,.96,.96))
+      }
     def refresh(): Unit =
       if frame.isEmpty then frame = Some(dom.window.requestAnimationFrame { _ =>
         frame = None
@@ -52,7 +74,7 @@ object SeaGrid:
     var observer = Option.empty[js.Dynamic]
     node.amend(
       styleAttr := s"aspect-ratio:${size.x+1}/${size.y+1}",
-      data --> { s => current = s; refresh() },
+      data --> { s => current = s; dirty = true; refresh() },
       onPointerMove --> (e => move(point(e))),
       onPointerLeave --> (_ => move(None)),
       onClick --> (e => point(e).foreach(selectCell)),
@@ -80,11 +102,12 @@ object SeaGrid:
         observer = None
         frame.foreach(dom.window.cancelAnimationFrame(_))
         frame = None
+        layer.width = 0
+        dirty = true
       }
     )
 
-  private def paint(g: dom.CanvasRenderingContext2D,size: Coordinate,s: GridState,
-                    hover: Option[Coordinate]): Unit =
+  private def paint(g: dom.CanvasRenderingContext2D,size: Coordinate,s: GridState): Unit =
     def box(x: Double,y: Double,w: Double,h: Double,color: String): Unit =
       g.fillStyle = color
       g.fillRect(x,y,w,h)
@@ -119,12 +142,6 @@ object SeaGrid:
       box(x+.13,y+.13,.74,.72,"#39677a")
       dot(x+.5,y+.5,.21,ink)
       dot(x+.5,y+.5,.105,"#7da1aa")
-    hover.foreach { h =>
-      val cells = s.preview.fold(List(h))(_.pieces.map(_ + h))
-      cells.filter(_.isInsideBoard(size)).foreach { c =>
-        box(c.x+1.02,c.y+1.02,.96,.96,if s.legal(h) then "#00917e88" else "#df543b77")
-      }
-    }
     for c <- s.fired ++ s.marks.keySet do
       val x = c.x+1.5
       val y = c.y+1.5

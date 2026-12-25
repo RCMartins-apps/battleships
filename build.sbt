@@ -20,8 +20,11 @@ lazy val sharedSettings = Seq(
 lazy val sharedJVM = project.settings(sharedSettings)
 lazy val sharedJS = project.enablePlugins(ScalaJSPlugin).settings(sharedSettings)
 lazy val server = project.dependsOn(sharedJVM).settings(
+  // Keep the entire Netty transport on the patched 4.2 line.
+  dependencyOverrides ++= Seq("codec-http", "handler-proxy", "transport-native-epoll",
+    "transport-native-kqueue").map(m => "io.netty" % ("netty-" + m) % "4.2.22.Final"),
   libraryDependencies ++= Seq(
-    "dev.zio" %% "zio-http" % "3.5.1",
+    "dev.zio" %% "zio-http" % "3.5.1" exclude("io.netty", "netty-pkitesting"),
     "dev.zio" %% "zio-test-sbt" % "2.1.21" % Test
   ),
   testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework")

@@ -7,7 +7,7 @@ tar -xzf target/battleships.tar.gz -C "$run"
 export BATTLESHIPS_PUZZLES="$run/puzzles"
 mkdir "$BATTLESHIPS_PUZZLES"
 cp docs/migration/fixtures/submarine.json "$BATTLESHIPS_PUZZLES/"
-export BATTLESHIPS_PORT=5183 BATTLESHIPS_ORIGIN=http://localhost:5183
+export BATTLESHIPS_HOST=127.0.0.1 BATTLESHIPS_PORT=5183 BATTLESHIPS_ORIGIN=http://localhost:5183
 "$run/start" &
 pid=$!
 for i in {1..60}; do
@@ -17,6 +17,10 @@ for i in {1..60}; do
 done
 kill -0 "$pid"
 curl -fs "$BATTLESHIPS_ORIGIN/" | grep -q '/assets/index-'
+curl -fs -D "$run/headers" "$BATTLESHIPS_ORIGIN/" -o /dev/null
+grep -qi "content-security-policy: .*frame-ancestors 'none'" "$run/headers"
+grep -qi "x-content-type-options: nosniff" "$run/headers"
+test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: https://unrelated.example' -d '{}' "$BATTLESHIPS_ORIGIN/api/session")" = 403
 for path in puzzles/submarine.json assets/submarine.json generated/main.js; do
   test "$(curl -s -o /dev/null -w '%{http_code}' "$BATTLESHIPS_ORIGIN/$path")" = 404
 done

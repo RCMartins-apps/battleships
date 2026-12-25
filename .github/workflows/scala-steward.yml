@@ -1,0 +1,26 @@
+name: Scala Steward
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 9 * * 6' # Saturday at 09:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  scala-steward:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Run Scala Steward
+        uses: scala-steward-org/scala-steward-action@65488ff3663eccd31904d6e6a829f01fd761e1c6 # v2.98.0
+        with:
+          github-token: ${{ secrets.SCALA_STEWARD_TOKEN || secrets.GITHUB_TOKEN }}

@@ -53,6 +53,12 @@ try {
   assert(await connect(b))
   await send(b, '5', {type:'History'}, game)
   assert.deepEqual((await read(b,'Chat')).event.messages, [{author:'Ida',text:'hello'}])
+  // A chat burst should be refused without taking down either connection.
+  await a.evaluate(game => {
+    for (let i=0;i<12;i++)
+      socket.send(JSON.stringify({version:1,id:'chat'+i,game,action:{type:'Say',text:'Hi'}}))
+  }, game)
+  assert.equal((await read(a,'Failed')).event.reason,'Busy')
   assert.equal((await session(a, 'DELETE'))[0], 204)
   await read(b, 'Closed')
   const at = {x:0,y:0}

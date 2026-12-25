@@ -1,3 +1,4 @@
+import { expand } from './updates.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 
@@ -22,7 +23,7 @@ async function open(name,width) {
     const reply = JSON.parse(payload)
     if (!reply.event) return
     if (reply.event.type === 'Failed') errors.push(reply.event.reason)
-    frames.get(page).push(reply)
+    frames.get(page).push(reply.event.type === 'Update' ? expand(latest(page),reply) : reply)
   }))
   await page.goto((process.env.BATTLESHIPS_ORIGIN ?? 'http://localhost:5173') + '/')
   await page.getByPlaceholder('Player name').fill(name)

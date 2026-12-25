@@ -178,6 +178,7 @@ class Texts(portuguese: Boolean):
     case "offline" => apply("Connection interrupted.","Ligação interrompida.")
     case "sent" => apply("Invitation sent.","Convite enviado.")
     case "missing" => apply("Player unavailable.","Jogador indisponível.")
+    case "busy" => apply("Please wait a moment and try again.","Aguarda um momento e tenta novamente.")
     case "declined" => apply("Invitation declined.","Convite recusado.")
     case "fleet" => apply("Try a larger board or fewer ships.","Experimenta um tabuleiro maior ou menos navios.")
     case "saved" => apply("Preset saved.","Predefinição guardada.")

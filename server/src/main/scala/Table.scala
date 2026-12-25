@@ -35,18 +35,19 @@ object Table:
       Action.Fire(m.current.turn, shots)
     }
 
-  def start(initial: Match, publish: Match => UIO[Unit], respond: (Int, Reply) => UIO[Unit]) =
+  def start(initial: Match, publish: Match => UIO[Unit], respond: (Int, Reply) => UIO[Unit],
+            workers: Option[Semaphore] = None) =
     for
       queue <- ZIO.acquireRelease(Queue.dropping[Work](64))(_.shutdown)
       state <- Ref.make(initial)
       stamp <- Clock.nanoTime.flatMap(Ref.make(_))
-      table = new Table(queue,state,stamp,publish,respond)
+      table = new Table(queue,state,stamp,publish,respond,workers)
       _ <- table.run.forkScoped
     yield table
 
 final class Table private (
     queue: Queue[Table.Work], state: Ref[Match], stamp: Ref[Long],
-    publish: Match => UIO[Unit], respond: (Int, Reply) => UIO[Unit]
+    publish: Match => UIO[Unit], respond: (Int, Reply) => UIO[Unit], workers: Option[Semaphore]
 ):
   import Table.*
   def submit(index: Int, cmd: Command) = queue.offer(Work.User(Input(index,cmd)))
@@ -55,7 +56,8 @@ final class Table private (
 
   private def run = ZIO.scoped {
     def schedule(m: Match) =
-      (ZIO.sleep(300.millis) *> botAction(m).flatMap { a =>
+      def choose = workers.fold(botAction(m))(_.withPermit(botAction(m)))
+      (ZIO.sleep(300.millis) *> ZIO.suspendSucceed(choose).flatMap { a =>
         queue.offer(Work.Computer(m.revision,a)).repeatUntil(identity)
       }).forkScoped.unit.when(m.playing && m.current.name == "Bot").unit
 

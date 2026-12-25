@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Check resolved sbt dependencyTree output against reviewed GitHub advisories."""
+import re
+import subprocess
+import sys
+import urllib.parse
+
+deps = set()
+for line in sys.stdin:
+    if 'evicted by' in line:
+        continue
+    match = re.search(r'\+-([\w.-]+:[\w.-]+):([^\s]+)', line)
+    if match and not match[1].startswith('pt.rmartins.battleships:'):
+        deps.add(f'{match[1]}@{match[2]}')
+if not any(d.startswith('io.netty:') for d in deps) or not any('laminar_' in d for d in deps):
+    sys.exit('Expected both server and client dependency trees')
+packages = sorted(deps)
+print('Checking', len(packages), 'resolved Maven coordinates')
+alerts = {}
+for i in range(0, len(packages), 10):
+    params = urllib.parse.urlencode(dict(ecosystem='maven', affects=','.join(packages[i:i+10]), per_page=100))
+    pages = subprocess.check_output(['gh','api','--paginate','--jq','.[] | select(.withdrawn_at == null) | [.ghsa_id,.severity] | @tsv','advisories?'+params])
+    for row in pages.decode().splitlines():
+        advisory, severity = row.split()
+        alerts[advisory] = severity
+for advisory, severity in sorted(alerts.items()):
+    print(severity, 'https://github.com/advisories/'+advisory)
+print(len(alerts), 'advisories')
+sys.exit(int(any(s in ('critical','high','medium') for s in alerts.values())))

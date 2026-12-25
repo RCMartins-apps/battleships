@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  build: { minify: "terser", terserOptions: { module: true, compress: { passes: 2 } } },
   plugins: [{
     name: "production-scala-js",
     apply: "build",

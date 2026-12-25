@@ -76,7 +76,7 @@ class Connection:
                 connect(gen)
               case Left(_) => notice.set("invalid")
           else
-            notice.set(if raw.contains("NameTaken") then "taken" else "invalid")
+            notice.set(if status == 429 then "busy" else if raw.contains("NameTaken") then "taken" else "invalid")
             if user.now().nonEmpty then connect(gen)
       case scala.util.Failure(_) =>
         if gen == generation then
@@ -88,7 +88,7 @@ class Connection:
   private def connect(gen: Int): Unit =
     val loc = dom.window.location
     val scheme = if loc.protocol == "https:" then "wss:" else "ws:"
-    val ws = new dom.WebSocket(s"$scheme//${loc.host}/ws")
+    val ws = new dom.WebSocket(s"$scheme//${loc.host}/ws?updates=1")
     socket = Some(ws)
     ws.onmessage = (e: dom.MessageEvent) =>
       if gen == generation then
@@ -145,9 +145,16 @@ class Connection:
       }
       case lobby: Event.Lobby => enter(lobby.opponent,None,Some(lobby))
       case Event.Snapshot(rules,view) => enter(view.opponent,Some(rules -> view))
+      case Event.Update(base,changes) =>
+        room.now().filter(current => r.game.contains(current.id) && current.revision.contains(base) &&
+          r.revision.contains(base+1)).flatMap(_.setup) match
+          case Some((rules,old)) if old.round == changes.round =>
+            enter(old.opponent,Some(rules -> Updates.expand(old,changes)))
+          case _ => send(Action.Sync)
       case Event.Chat(ms) if r.game == room.now().map(_.id) =>
         if sent.contains(Action.History) then messages.set(ms)
         else messages.update(old => (old ++ ms).takeRight(100))
+      case Event.Failed(Failure.Busy) => notice.set("busy")
       case Event.Failed(Failure.Stale) => send(Action.Sync)
       case Event.Failed(_) => notice.set(sent match
         case Some(Action.Bot(_)) => "fleet"

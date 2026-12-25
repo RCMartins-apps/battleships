@@ -88,9 +88,9 @@ case class Match(rules: Rules, sides: Vector[Side], active: Int = 0,
         else if winner.isDefined then Some(fresh)
         else Some(copy(confirmations = Some(Set.empty),request = None))
       case _ if request.isDefined => None
-      case Action.GiveTime(seconds) if playing && seconds > 0 && seconds <= 60 =>
+      case Action.GiveTime(seconds) if playing && seconds > 0 && seconds <= 60 && !sides.exists(_.name == "Bot") =>
         val peer = sides(1-i)
-        peer.timer.map { clock =>
+        peer.timer.filter(_.total <= (86400L - seconds) * 1000000000L).map { clock =>
           val increased = clock.copy(total = clock.total + seconds * 1000000000L)
           put(1-i,peer.copy(timer = Some(increased)))
         }
@@ -98,8 +98,9 @@ case class Match(rules: Rules, sides: Vector[Side], active: Int = 0,
         Some(put(i, p.copy(ships = ps)))
       case Action.CancelPlacement if p.ready && !playing && winner.isEmpty =>
         Some(put(i, p.copy(ships = Nil)))
-      case Action.Mark(changes) if playing && changes.forall { (c, mark) =>
-        c.isInsideBoard(rules.boardSize) && !mark.isPermanent && !p.marks.get(c).exists(_.isPermanent)
+      case Action.Mark(changes) if playing && active == i && changes.nonEmpty && changes.size <= 32 &&
+          changes.map(_._1).distinct.size == changes.size && changes.forall { (c, mark) =>
+        c.isInsideBoard(rules.boardSize) && p.free(c) && !mark.isPermanent && !p.marks.get(c).exists(_.isPermanent)
       } => Some(put(i, p.copy(marks = p.marks ++ changes)))
       case Action.Fire(turn, shots) if playing && i == active && turn == p.turn =>
         val coords = shots.flatMap(_.coordinateOpt)
@@ -162,11 +163,15 @@ object Match:
   def validRules(r: Rules): Boolean =
     def validAttacks(xs: List[AttackType]) =
       xs.nonEmpty && xs.size <= 10
-    r.boardSize.min > 0 && r.boardSize.max <= 50 &&
+    r.boardSize.min > 0 && r.boardSize.max <= 20 &&
       r.gameFleet.shipCounterList.forall { case (id, (n, _)) =>
         Ship.allShipIdsSet(id) && n >= 0 && n <= 100
       } && r.gameFleet.shipCounterMap.size == r.gameFleet.shipCounterList.size &&
       r.gameFleet.shipAmount > 0 && r.gameFleet.shipAmount <= 100 &&
+      r.gameFleet.shipsList.map(_.piecesSize).sum <= r.boardSize.x * r.boardSize.y &&
+      r.gameFleet.shipsList.forall(ship => Ship.allShipsUniqueRotations(ship.shipId)
+        .exists(_.size <= r.boardSize)) &&
+      r.gameBonuses.map(_.bonusType).distinct.size == r.gameBonuses.size &&
       r.defaultTurnAttacks.headOption.contains(AttackType.Simple) && validAttacks(r.defaultTurnAttacks) && r.gameBonuses.size <= 4 &&
       r.gameBonuses.forall(b => b.bonusRewardList.size <= 10 && b.bonusRewardList.forall {
         case BonusReward.ExtraTurn(xs) => validAttacks(xs)
@@ -174,6 +179,7 @@ object Match:
         t.initialTotalTimeSeconds <= 86400 && t.additionalTurnTimeSeconds.forall((s,_) => s >= 0 && s <= 86400))
 
   def validPlacement(r: Rules, ps: List[Placement]): Boolean =
+    if ps.size != r.gameFleet.shipAmount then return false
     val counts = ps.groupMapReduce(_.id)(_ => 1)(_ + _)
     counts == r.gameFleet.shipCounterMap.collect { case (id,(n,_)) if n > 0 => id -> n } &&
       ps.foldLeft(Option(Board(r.boardSize, Nil))) { (acc, p) =>

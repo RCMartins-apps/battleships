@@ -1,3 +1,4 @@
+import { expand } from './updates.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 
@@ -12,6 +13,12 @@ async function play(mobile) {
   })
   await page.addInitScript(() => {
     window.observedBoards = new Set()
+    window.gridDraws = 0
+    const fill = CanvasRenderingContext2D.prototype.fillRect
+    CanvasRenderingContext2D.prototype.fillRect = function(...args) {
+      if (args[2] === 0.97) window.gridDraws++
+      return fill.apply(this,args)
+    }
     window.ResizeObserver = class extends ResizeObserver {
       observe(node, options) {
         this.node = node
@@ -33,10 +40,17 @@ async function play(mobile) {
   const target = page.getByLabel('Target grid')
   const shots = []
   const snapshots = []
+  let fullBytes = 0, updateBytes = 0
   page.on('websocket', ws => {
     ws.on('framereceived', ({payload}) => {
       if (!payload.toString().startsWith('{')) return
       const msg = JSON.parse(payload)
+      if (msg.event?.type === 'Update') {
+        const full = expand(snapshots.at(-1),msg)
+        snapshots.push(full)
+        fullBytes += Buffer.byteLength(JSON.stringify(full))
+        updateBytes += Buffer.byteLength(payload)
+      }
       if (msg.event?.type === 'Snapshot') snapshots.push(msg)
       if (msg.event?.type === 'Failed') errors.push(msg.event.reason)
     })
@@ -64,6 +78,14 @@ async function play(mobile) {
     await see('Connected')
     await click('Start bot game')
     await see('Fleet placement')
+    if (!mobile) {
+      await page.waitForFunction(() => gridDraws >= 100)
+      const before = await page.evaluate(() => gridDraws)
+      const box = await placement.boundingBox()
+      await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+      await page.mouse.move(box.x+box.width*0.8,box.y+box.height*0.8,{steps:10})
+      assert.equal(await page.evaluate(() => gridDraws),before)
+    }
     await click('Rotate')
     await cell(placement,10,9,9)
     await see('0 / 3')
@@ -143,6 +165,8 @@ async function play(mobile) {
     assert.equal(await page.locator('.enemy .logline').count(), shots.length)
     const result = snapshots.at(-1)
     assert(result.event.view.winner)
+    assert(updateBytes > 0 && updateBytes < fullBytes)
+    console.log('Update bytes vs full snapshots',updateBytes,fullBytes)
     await see(result.event.view.winner === 'Bot' ? 'Defeat' : 'Victory')
     await click('Rematch')
     await see('Fleet placement')

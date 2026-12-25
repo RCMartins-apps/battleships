@@ -14,7 +14,6 @@ object Assets:
       def read(file: Path, mime: String, cache: String) =
         Response(body = Body.fromChunk(Chunk.fromArray(Files.readAllBytes(file))))
           .addHeader("Content-Type",mime).addHeader("Cache-Control",cache)
-          .addHeader("X-Content-Type-Options","nosniff")
       val types = Map("js" -> "text/javascript", "css" -> "text/css", "svg" -> "image/svg+xml")
       val assets = Using.resource(Files.list(root.resolve("assets"))) { files =>
         files.iterator.asScala.flatMap { file =>

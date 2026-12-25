@@ -8,6 +8,7 @@
     },
     "devDependencies": {
         "playwright": "1.66.1",
+        "terser": "5.51.4",
         "vite": "7.3.8"
     }
 }

@@ -74,3 +74,45 @@ Extract the archive into a new release directory on a Java 21 host. Run its `./s
 ### Cutover and rollback
 
 CI verifies the archive without deploying. Before any release, retain the previous working archive and configuration, back up puzzle data and drain matches. Test the candidate on a separate port with a copy of the puzzles. Check /health, login and WebSocket connectivity through the proxy before switching traffic. To roll back, restore the previous process and origin configuration and switch traffic back. Restarting loses sessions, active matches and progress. Keep the prior puzzle backup for incompatible changes. The legacy source is preserved at Git revision 6a83b41. Historical build plugins may be unavailable, so keep a runnable artifact for rollback.
+
+## Cloudflare Tunnel
+
+Use the release archive and run cloudflared on the same host as the game. With the package extracted, set the exact public hostname and a private puzzle directory before starting the process.
+
+```sh
+export BATTLESHIPS_HOST=127.0.0.1
+export BATTLESHIPS_PORT=8080
+export BATTLESHIPS_ORIGIN=https://battleships.example.com
+export BATTLESHIPS_PUZZLES=/var/lib/battleships/puzzles
+./start
+```
+
+Replace the example hostname and make the puzzle path writable by the service account. Point the tunnel to `http://127.0.0.1:8080`. The default bind address is now IPv4 loopback. If cloudflared runs in another container, configure a reachable private interface and restrict the listener to the tunnel. Keep the public Origin header and WebSocket upgrade intact. The game uses the configured HTTPS origin for Secure cookies, HSTS and the WSS content security policy. It ignores forwarded IPs for rate limiting.
+
+Allow Cloudflare to cache only fingerprinted files under `/assets/`. Revalidate the HTML entry point. Bypass caching for `/api/*`, `/ws` including query strings and `/health`. Disable script injection or HTML rewriting on this hostname. Check the public URL for a secure session cookie, WebSocket upgrade, compressed assets and working reconnection after deployment. Use edge rate limits for per-client HTTP traffic.
+
+### Server limits
+
+These are single-process defaults for a small deployment. The session cap includes disconnected players until logout or 24-hour expiry. The server allows 512 sessions, one current socket per session and 128 rooms. Rooms close after every participant has been disconnected for 15 minutes, checked once per minute. Players can have 16 pending outgoing invitations. Match boards are limited to the editor maximum of 20×20. Bot placement and turn calculations share two permits. HTTP bodies are limited to 64 KiB and WebSocket frames to 16 KiB.
+
+| Budget | Burst | Refill per second |
+| --- | ---: | ---: |
+| Registration attempts across the process | 32 | 3 |
+| WebSocket upgrades per session | 8 | 1 |
+| Text frames per session | 40 | 12 |
+| Chat, invitations, history and sync combined per session | 8 | 2 |
+| Bot starts per session | 4 | 0.2 |
+| Bot starts across the process | 8 | 2 |
+| Puzzle requests per session | 15 | 5 |
+
+Throttled HTTP requests return 429. Specific socket operations return Busy. Exceeding the overall frame budget closes the socket. Budgets survive reconnection. These limits bound application work but do not guarantee availability under sustained abuse.
+
+### Dependency maintenance
+
+Scala Steward runs Saturdays at 09:00 UTC and supports manual dispatch. It opens update PRs without auto-merge. An optional `SCALA_STEWARD_TOKEN` can trigger normal PR checks. The fallback `GITHUB_TOKEN` needs permission to create pull requests and may require manually running CI on the update branch.
+
+The dependency audit checks pushes to master, pull requests and a weekly schedule. Run locally with authenticated GitHub CLI using `sbt server/dependencyTree client/dependencyTree | scripts/audit-maven` and `npm audit --audit-level=moderate` in web/. The Maven check covers resolved application coordinates reported by sbt and GitHub's reviewed advisories. Review build plugins, operating system and runtime updates separately.
+
+### Performance checks
+
+The game client opts into incremental updates with `/ws?updates=1`. Each connection keeps its own last private snapshot. Consecutive updates reuse rules and placements, sending only new history entries and changed marks alongside current turn state. Sync, new rounds and reconnects use complete snapshots. Legacy connections to `/ws` still receive complete snapshots. The packaged browser tests compare update bytes to reconstructed full snapshots and check that pointer movement reuses the cached canvas layer. The renderer caps its backing resolution at 2× CSS size.
