@@ -11,7 +11,8 @@ case class GridState(
   fired: Set[Coordinate] = Set.empty,
   targets: List[Coordinate] = Nil,
   preview: Option[Ship] = None,
-  legal: Coordinate => Boolean = _ => true
+  legal: Coordinate => Boolean = _ => true,
+  highlighted: Set[Coordinate] = Set.empty
 )
 
 object SeaGrid:
@@ -150,9 +151,11 @@ object SeaGrid:
         case BoardMark.ShipHit =>
           dot(x,y,.34,"#c5422c")
           text(x,y,"×","white")
-        case _ if s.fired(c) => text(x,y,"?",ink)
         case BoardMark.ManualShip => text(x,y,"◆","#965300")
         case BoardMark.ManualWater => text(x,y,"≈","#126489")
+        case _ if s.fired(c) =>
+          dot(x,y,.31,"#ffdd9c")
+          text(x,y,"?","#633b00")
         case _ => ()
     for (c,i) <- s.targets.zipWithIndex do
       val x = c.x+1.5
@@ -160,3 +163,6 @@ object SeaGrid:
       dot(x,y,.42,ink)
       dot(x,y,.35,"#ffbe62")
       text(x,y,(i+1).toString,ink)
+    g.strokeStyle = "#00766c"
+    g.lineWidth = .075
+    for c <- s.highlighted do g.strokeRect(c.x+1.06,c.y+1.06,.88,.88)

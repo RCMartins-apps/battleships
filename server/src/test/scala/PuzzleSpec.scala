@@ -13,6 +13,17 @@ import zio.test.*
 object PuzzleSpec extends ZIOSpecDefault:
   import PuzzleRequest.*
   def spec = suite("puzzles")(
+    test("imported shots must point to a cell on the puzzle grid") {
+      val puzzle = Puzzles.generate(new Random(5))
+      val clues = puzzle.playerPuzzle
+      def withShot(at: Option[Coordinate]) =
+        val play = TurnPlay(Turn(3,None),List(Attack(AttackType.Simple,at)),List(HitHint.Water))
+        Puzzles.entry(puzzle.copy(playerPuzzle = clues.copy(turnPlayHistory = List(play))))
+      val water = BoardUtils.toList(clues.boardSize,clues.initialBoardMarks)
+        .collectFirst { case (at,BoardMark.Water) => at }
+      assertTrue(withShot(water).isDefined,withShot(None).isEmpty,
+        withShot(Some(Coordinate(clues.boardSize.x,0))).isEmpty)
+    },
     test("water clues leave exactly one possible occupied set") {
       val rng = new Random(7)
       assertTrue(List.fill(12)(Puzzles.generate(rng)).forall { puzzle =>

@@ -25,7 +25,7 @@ for path in puzzles/submarine.json assets/submarine.json generated/main.js; do
   test "$(curl -s -o /dev/null -w '%{http_code}' "$BATTLESHIPS_ORIGIN/$path")" = 404
 done
 cd web
-for test in smoke sessions phase5 phase6 multiplayer puzzles; do
+for test in smoke sessions phase5 phase6 multiplayer puzzles clues; do
   if ! node "$test.mjs" 2>&1; then
     echo "::error title=$test browser suite::Failed in web/$test.mjs"
     exit 1

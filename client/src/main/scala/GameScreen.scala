@@ -84,12 +84,11 @@ class GameScreen(conn: Connection):
     val size = rules.boardSize
     val own = v.own.map(p => ShipInBoard(Ship.getShip(p.id,p.rotation),p.at))
     val occupied = own.flatMap(_.shipActualPieces).toSet
-    def shots(plays: List[TurnPlay]) = plays.flatMap(_.turnAttacks.collect {
-      case Attack(AttackType.Simple,Some(c)) => c
-    }).toSet
-    val incoming = shots(v.incoming)
+    val mine = new TurnReport(t,v.mine)
+    val theirs = new TurnReport(t,v.incoming,ownBoard = true)
+    val incoming = theirs.fired
     val damage = incoming.map(c => c -> (if occupied(c) then BoardMark.ShipHit else BoardMark.Water)).toMap
-    val fired = shots(v.mine)
+    val fired = mine.fired
     val marks = v.marks.toMap
     val free = Coordinate.fill(size).filter(c => !fired(c) && !marks.get(c).contains(BoardMark.Water))
     val types = v.attacks.take(free.size)
@@ -114,33 +113,16 @@ class GameScreen(conn: Connection):
             if cs.contains(c) then cs.filterNot(_ == c)
             else if types.size == 1 then List(c)
             else if cs.size < types.size then cs :+ c else cs)
-    def describe(play: TurnPlay): String =
-      val hints = play.hitHints.map {
-        case HitHint.Water => t("Miss","Água")
-        case HitHint.ShipHit(id,sunk) =>
-          (if sunk then t("Sunk","Afundado") else t("Hit","Acerto")) + " · " + t.ship(Ship.allShipsMap(id).name)
-      }
-      if hints.isEmpty then t("Radar sweep","Radar") else hints.mkString(" / ")
-
-    // Hints describe the whole salvo. Their order does not identify individual hits.
-    def report(plays: List[TurnPlay]): HtmlElement = div(cls := "report",
-      p(plays.headOption.fold(t("No shots yet","Ainda sem tiros"))(describe)),
-      if plays.isEmpty then span() else detailsTag(
-        summaryTag(t("Turn history","Histórico de turnos")),
-        plays.map { play =>
-          val cells = play.turnAttacks.flatMap(_.coordinateOpt).map(SeaGrid.name)
-          div(cls := "logline", strong(play.turn.toTurnString + " · " + cells.mkString(", ")),p(describe(play)))
-        }))
     def fleet(plays: List[TurnPlay]) =
       val sunk = plays.flatMap(_.hitHints.flatMap(_.shipIdDestroyedOpt))
       div(cls := "damage",rules.gameFleet.shipsList.zipWithIndex.map { (s,i) =>
         val gone = sunk.count(_ == s.shipId) > rules.gameFleet.shipsList.take(i).count(_.shipId == s.shipId)
-        span(cls("lost") := gone,t.ship(s.name))
+        ShipBadge(t,Ship.allShipsMap(s.shipId),gone)
       })
     val radar = types.headOption.contains(AttackType.Radar)
-    val enemyGrid = chosen.signal.map(cs => GridState(marks = marks, fired = fired,targets = cs,
+    val enemyGrid = chosen.signal.combineWith(mine.highlighted).map((cs,turn) => GridState(marks = marks, fired = fired,targets = cs,highlighted = turn,
       legal = c => active && free(c)))
-    val ownGrid = Val(GridState(ships = own, marks = damage))
+    val ownGrid = theirs.highlighted.map(turn => GridState(ships = own, marks = damage,highlighted = turn))
     div(cls := "boards",
       div(cls := "card chart enemy",
         div(cls := "spread",h2(t("Enemy waters","Águas inimigas")),
@@ -166,11 +148,11 @@ class GameScreen(conn: Connection):
             else if cs.isEmpty then t("Select targets on the grid.","Seleciona alvos na grelha.")
             else cs.map(SeaGrid.name).mkString(" · ")
           })),
-        report(v.mine)),
+        mine.panel()),
       div(cls := "card chart home",
         div(cls := "spread",h2(t("Your fleet","A tua frota")),clock(v.clock,active,r.received)),
         fleet(v.incoming),
         SeaGrid(size,t("Home grid","Grelha da frota"),ownGrid,_ => ()),
-        report(v.incoming),
+        theirs.panel(),
         p(cls := "key",t("× Hit   • Miss   ? Mixed salvo   ◆ Ship note   ≈ Water note",
           "× Acerto   • Água   ? Salva mista   ◆ Navio marcado   ≈ Água marcada"))))

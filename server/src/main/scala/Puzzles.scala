@@ -21,6 +21,9 @@ object Puzzles:
         p.puzzleVersion == 1.0 && c.puzzleObjective == PuzzleObjective.CorrectShipBoardMarks &&
         size.min > 0 && size.max <= 50 && size == board.boardSize &&
         c.initialBoardMarks.size == size.x && c.initialBoardMarks.forall(_.size == size.y) &&
+        c.turnPlayHistory.forall(play =>
+          play.turnAttacks.forall(_.coordinateOpt.exists(_.isInsideBoard(size))) &&
+          play.hitHints.flatMap(_.shipIdOpt).forall(Ship.allShipIdsSet)) &&
         c.gameFleet.shipCounterList.forall { case (id,(n,_)) => Ship.allShipIdsSet(id) && n >= 0 && n <= 100 } &&
         board.ships.nonEmpty && board.ships.size <= 100 &&
         board.ships.map(_.ship.shipId.id).sorted == c.gameFleet.shipsList.map(_.shipId.id).sorted &&

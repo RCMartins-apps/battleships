@@ -37,6 +37,7 @@ object PuzzleScreen:
         }
     def board(current: PuzzlePage): HtmlElement =
       val c = current.clues
+      val report = new TurnReport(t,c.turnPlayHistory)
       val shown = current.solution.isDefined
       val fleet = c.gameFleet.shipsList
       def toggle(at: Coordinate): Unit =
@@ -51,7 +52,13 @@ object PuzzleScreen:
             status.set("")
       div(cls := "boards",
         div(cls := "card",SeaGrid(c.boardSize,t("Puzzle grid","Grelha do desafio"),
-          marks.signal.map(m => GridState(marks = m)),toggle)),
+          marks.signal.combineWith(report.highlighted).map { (m,highlighted) =>
+            GridState(marks = m,fired = if shown then Set.empty else report.fired,highlighted = highlighted)
+          },toggle),
+          div(cls := "legend",span(t("× Confirmed ship","× Navio confirmado")),
+            span(t("• Water","• Água")),
+            if report.fired.nonEmpty then span(t("? Unresolved shot","? Tiro por resolver")) else span()),
+          report.panel(expanded = true)),
         div(cls := "card",
           h2(t("Solved","Resolvidos") + s" · ${current.solved}/${current.total}"),
           p(t("Find all ships. Ships can rotate and cannot touch, even diagonally.",
@@ -59,17 +66,8 @@ object PuzzleScreen:
           div(cls := "fleet",fleet.map(s => div(cls := "row",
             div(cls := "shape",s.pieces.map(at => span(styleAttr := s"grid-column:${at.x+1};grid-row:${at.y+1}"))),
             t.ship(s.name)))),
-          p(t("Dots are water. Tap to cycle through ship ◆, water ≈ and blank.",
-            "Os pontos são água. Toca para alternar entre navio ◆, água ≈ e vazio.")),
-          c.turnPlayHistory.map { play =>
-            val cells = play.turnAttacks.flatMap(_.coordinateOpt).map(SeaGrid.name)
-            val hints = play.hitHints.map {
-              case HitHint.Water => t("Miss","Água")
-              case HitHint.ShipHit(id,sunk) =>
-                t.ship(Ship.allShipsMap(id).name) + (if sunk then t(" sunk"," afundado") else "")
-            }
-            p(play.turn.toTurnString + " · " + cells.mkString(", ") + " — " + hints.mkString(", "))
-          },
+          p(t("Tap a blank or ? cell to cycle through ship ◆, water ≈ and clear. Confirmed cells are locked.",
+            "Toca numa casa vazia ou com ? para alternar entre navio ◆, água ≈ e limpar. As casas confirmadas estão bloqueadas.")),
           p(child.text <-- marks.signal.map(m => t("Ship cells","Casas de navios") +
             s" · ${m.values.count(_.isShip)}/${fleet.map(_.piecesSize).sum}")),
           div(cls := "row",

@@ -45,7 +45,7 @@ Choose a session name or play as a guest. Language and named rule presets persis
 
 Choose a fleet and rules, then start a bot game. Select a ship and tap its bounding box's top-left cell, or use Auto-place. Ships require one cell of separation, including diagonals. Rotate changes the preview. Undo removes the last ship. Confirm starts the clock.
 
-Tap enemy cells to select targets, tap a selection again to remove it, then fire the complete salvo. A radar bonus reveals a mark without spending a normal shot. For mixed salvos the server gives aggregate hints. Use Turn history to review the cells and hints together. Mark mode cycles personal notes through ship, water and clear. The server decides expiry and the winner. Rematch creates a fresh bot game with the same rules.
+Tap enemy cells to select targets, tap a selection again to remove it, then fire the complete salvo. A radar bonus reveals a mark without spending a normal shot. For mixed salvos the server gives aggregate hints. Fleet shapes match the pieces in the turn report. A multiplier counts hits on that shape during the turn. Hover over a shape for its name. Select a turn in Turn history to outline its shots. Mark mode cycles personal notes through ship, water and clear. The server decides expiry and the winner. Rematch creates a fresh bot game with the same rules.
 
 Run `CHROMIUM=/usr/bin/chromium node phase6.mjs` from web/ against the running server and Vite. The browser test uses mouse and touch contexts, checks canvas sizing and cleanup, restores marks across refresh and plays through results and rematch. Unconfirmed placement drafts and unsubmitted shots are local to the page.
 
@@ -59,7 +59,7 @@ Run `CHROMIUM=/usr/bin/chromium node multiplayer.mjs` in web/ with the server an
 
 ## Playing puzzles
 
-Choose Puzzles and mark every ship cell. Dots are confirmed water. Ships may rotate and must stay separated, including diagonally. Tap an unconfirmed cell to cycle through ship, water and blank. For imported games with turn history, each group of hints applies to the whole salvo. Check answer compares the full set of ship cells on the server. Reveal shows the answer and prevents future credit for that puzzle in this session. Next puzzle prefers unsolved, unrevealed puzzles.
+Choose Puzzles and mark every ship cell. Dots are confirmed water. Ships may rotate and must stay separated, including diagonally. Tap an unconfirmed cell to cycle through ship, water and blank. For imported games with turn history, each group of hints applies to the whole salvo. A question mark shows a shot whose result is still uncertain. Select a turn to outline its cells. Check answer compares the full set of ship cells on the server. Reveal shows the answer and prevents future credit for that puzzle in this session. Next puzzle prefers unsolved, unrevealed puzzles.
 
 Progress counts unique puzzle IDs for the current session. Refreshing keeps that count and draws a puzzle again. Draft marks are local to the screen. Logging out, session expiry or restarting the server clears progress.
 
