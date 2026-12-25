@@ -24,6 +24,17 @@ From the repository root use Java 21, sbt and Node 24. Cloud checkouts with /wor
 
 Use the exact browser origin http://localhost:5173 in development. Set BATTLESHIPS_ORIGIN for another origin. HTTPS enables Secure cookies. Session tokens, names, chat and rooms are memory-only and reset on process restart. Sessions expire after 24 hours. Run `CHROMIUM=/usr/bin/chromium node sessions.mjs` in web/ against a fresh server to test three isolated contexts.
 
+### Windows development troubleshooting
+
+Keep `sbt server/run` running from the repository root. Wait for **Server started** before loading the page. If Vite reports an HTTP proxy reset, compare the direct and proxied health checks in PowerShell.
+
+```powershell
+curl.exe -i http://127.0.0.1:8080/health
+curl.exe -i http://localhost:5173/health
+```
+
+Both should return HTTP 200 with `{"status":"ready"}`. A 401 from `/api/session` before login is expected. If the first check fails, inspect the sbt console and check which process owns the port with `Get-NetTCPConnection -LocalPort 8080 -State Listen`. To switch ports, stop both services and set `$env:BATTLESHIPS_PORT = "8181"` in **both** PowerShell windows before starting `sbt server/run` and `npm.cmd run dev` respectively. Keep the browser at http://localhost:5173.
+
 ## Phase 5 browser checks
 
 With the server and Vite running, run `CHROMIUM=/usr/bin/chromium node phase5.mjs` in web/. This opens two isolated Chromium contexts and exercises the UI through both languages, session restoration, invitation and private chat, saved setup, match creation, room exit and guest login. The test stops at the fleet placement screen.
