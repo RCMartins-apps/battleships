@@ -1,6 +1,5 @@
 package pt.rmartins.battleships.shared.model.game
 
-
 case class PreGameRulesPatch(
     boardSizePatch: Option[Coordinate] = None,
     gameFleetPatch: Option[(ShipId, Int)] = None,

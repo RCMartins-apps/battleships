@@ -9,10 +9,16 @@ class DomainTest extends munit.FunSuite:
     val size = Coordinate(1, 1)
     val expected = Puzzle(
       1.0,
-      PlayerPuzzle(size, Fleet(List(ShipId(0) -> (1, Rotation.Rotation0))),
-        BoardUtils.createEmptyBoardMarks(size), Nil, PuzzleObjective.CorrectShipBoardMarks),
+      PlayerPuzzle(
+        size,
+        Fleet(List(ShipId(0) -> (1, Rotation.Rotation0))),
+        BoardUtils.createEmptyBoardMarks(size),
+        Nil,
+        PuzzleObjective.CorrectShipBoardMarks
+      ),
       PuzzleSolution.CorrectShipBoardMarksSolution(
-        Board(size, List(ShipInBoard(Ship.Submarine, Coordinate(0, 0)))))
+        Board(size, List(ShipInBoard(Ship.Submarine, Coordinate(0, 0))))
+      )
     )
     assertEquals(Fixtures.puzzle.fromJson[Puzzle], Right(expected))
     assertEquals(expected.toJson.fromJson[Puzzle], Right(expected))

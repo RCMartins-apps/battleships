@@ -1,6 +1,5 @@
 package pt.rmartins.battleships.shared.model.game
 
-
 case class Username(username: String) {
 
   def trim: Username = Username(username.trim)

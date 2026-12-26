@@ -14,15 +14,25 @@ class WireTest extends munit.FunSuite:
     assertEquals(ack.fromJson[Reply], Right(Reply(Event.Ack, Some("a"))))
 
   test("reject unknown versions, oversized messages and broken frames"):
-    List("{}", "{", "a" * 65537, Command(2, "a", Action.History).toJson,
-      Command(1, "", Action.Sync).toJson).foreach { raw =>
+    List(
+      "{}",
+      "{",
+      "a" * 65537,
+      Command(2, "a", Action.History).toJson,
+      Command(1, "", Action.Sync).toJson
+    ).foreach { raw =>
       assertEquals(Command.decode(raw), Left(Failure.Malformed))
     }
 
   test("live views serialize only the player's fleet"):
     val own = Placement(ShipId(0), Rotation.Rotation0, Coordinate(0, 0))
-    val rules = Rules(Coordinate(6,6), Fleet(List(ShipId(0) -> (1, Rotation.Rotation0))),
-      List(AttackType.Simple), Nil, RuleTimeLimit.WithoutRuleTimeLimit)
+    val rules = Rules(
+      Coordinate(6, 6),
+      Fleet(List(ShipId(0) -> (1, Rotation.Rotation0))),
+      List(AttackType.Simple),
+      Nil,
+      RuleTimeLimit.WithoutRuleTimeLimit
+    )
     val view = View(List(own), "Ben", true, true, Nil, Nil, Nil, None, Nil, None)
     val reply = Reply(Event.Snapshot(rules, view))
     val raw = reply.toJson

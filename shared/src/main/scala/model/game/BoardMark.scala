@@ -16,7 +16,8 @@ sealed trait BoardMark {
 
 object BoardMark {
   // ZIO JSON 0.1.5 stored singleton cases as tagged objects in legacy files.
-  private given zio.json.JsonCodecConfiguration = zio.json.JsonCodecConfiguration(enumValuesAsStrings = false)
+  private given zio.json.JsonCodecConfiguration =
+    zio.json.JsonCodecConfiguration(enumValuesAsStrings = false)
 
   implicit val boardMarkEncoder: JsonEncoder[BoardMark] =
     DeriveJsonEncoder.gen[BoardMark]

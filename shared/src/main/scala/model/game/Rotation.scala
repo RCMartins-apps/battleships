@@ -12,5 +12,6 @@ enum Rotation:
 object Rotation:
   val all: List[Rotation] = values.toList
   given JsonCodec[Rotation] = JsonCodec[Int].transformOrFail(
-    index => all.lift(index).toRight("Invalid rotation"), _.ordinal
+    index => all.lift(index).toRight("Invalid rotation"),
+    _.ordinal
   )
