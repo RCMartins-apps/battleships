@@ -19,8 +19,8 @@ final class Budget(capacity: Int, perSecond: Double):
   }
 
 class Limits:
-  val frames = Budget(40,12)
-  val messages = Budget(8,2)
-  val bots = Budget(4,0.2)
-  val puzzles = Budget(15,5)
-  val upgrades = Budget(8,1)
+  val frames = Budget(40, 12)
+  val messages = Budget(8, 2)
+  val bots = Budget(4, 0.2)
+  val puzzles = Budget(15, 5)
+  val upgrades = Budget(8, 1)

@@ -6,7 +6,8 @@ sealed trait BonusType
 
 object BonusType {
   // ZIO JSON 0.1.5 stored singleton cases as tagged objects in legacy files.
-  private given zio.json.JsonCodecConfiguration = zio.json.JsonCodecConfiguration(enumValuesAsStrings = false)
+  private given zio.json.JsonCodecConfiguration =
+    zio.json.JsonCodecConfiguration(enumValuesAsStrings = false)
 
   implicit val bonusTypeEncoder: JsonEncoder[BonusType] =
     DeriveJsonEncoder.gen[BonusType]
